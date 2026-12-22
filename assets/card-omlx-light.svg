@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="168" viewBox="0 0 440 168" role="img" aria-labelledby="cardTitle cardDesc">
+  <title id="cardTitle">oMLX</title>
+  <desc id="cardDesc">Apple Silicon LLM inference engine with continuous batching &amp; SSD KV caching.</desc>
+  <defs>
+    <clipPath id="cardClip">
+      <rect width="440" height="168" rx="14"/>
+    </clipPath>
+    <radialGradient id="cardGlow" cx="92%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="48%" stop-color="#818CF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .pill { font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace; font-size: 10px; letter-spacing: 0.11em; fill: #334155; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 650; letter-spacing: -0.03em; fill: #0F172A; }
+      .body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 450; fill: #475569; }
+      .tag { font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace; font-size: 10px; letter-spacing: 0.02em; fill: #334155; }
+    </style>
+  </defs>
+  <g clip-path="url(#cardClip)">
+    <rect width="440" height="168" fill="#FFFFFF"/>
+    <rect width="440" height="168" fill="url(#cardGlow)"/>
+    <rect x="-80" y="0" width="70" height="168" fill="#0F172A" opacity="0.035">
+        <animate attributeName="x" values="-80;440" dur="5.8s" repeatCount="indefinite"/>
+      </rect>
+    <rect x="0.5" y="0.5" width="439" height="167" rx="13.5" fill="none" stroke="#E2E8F0"/>
+    <rect x="20" y="18" width="118" height="22" rx="11" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text class="pill" x="79.0" y="33" text-anchor="middle">LOCAL INFERENCE</text>
+    <circle cx="412" cy="30" r="7" fill="#059669" opacity="0.16">
+        <animate attributeName="r" values="4.5;9;4.5" dur="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.28;0;0.28" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="412" cy="30" r="3.2" fill="#059669">
+        <animate attributeName="opacity" values="1;0.4;1" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+    <text class="title" x="20" y="68">oMLX</text>
+    <text class="body" x="20" y="92">Apple Silicon LLM inference engine with</text>
+    <text class="body" x="20" y="110">continuous batching &amp; SSD KV caching.</text>
+    <rect x="20" y="128" width="35" height="22" rx="11" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text class="tag" x="37.5" y="143" text-anchor="middle">MLX</text><rect x="61" y="128" width="99" height="22" rx="11" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text class="tag" x="110.5" y="143" text-anchor="middle">Apple Silicon</text><rect x="166" y="128" width="67" height="22" rx="11" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <text class="tag" x="199.5" y="143" text-anchor="middle">KV Cache</text>
+  </g>
+</svg>
