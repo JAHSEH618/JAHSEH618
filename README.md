@@ -2,46 +2,77 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg">
-    <img alt="Jahseh Liu — AI Agents, Local Inference, 0→1 Products" src="./assets/hero-light.svg" width="100%">
+    <img alt="Jahseh Liu — AI Agent Systems, Local LLM Inference, 0→1 Products" src="./assets/hero-light.svg" width="100%">
   </picture>
 </p>
 
-AI Agent Engineer, Local LLM Inference Optimizer, and 0→1 Product Builder.  
-Building what works. Posting what breaks.
+<p align="center">
+  <a href="https://github.com/JAHSEH618">GitHub</a>
+  ·
+  <a href="https://x.com/JahsehLiu">X @JahsehLiu</a>
+</p>
 
-[GitHub @JAHSEH618](https://github.com/JAHSEH618) · [X @JahsehLiu](https://x.com/JahsehLiu)
+## Featured Work
+
+<p align="center">
+  <a href="https://github.com/JAHSEH618">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/card-clappaw-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/card-clappaw-light.svg">
+      <img alt="ClapPaw — Pet AI Agent, private and in development" src="./assets/card-clappaw-light.svg" width="49%">
+    </picture>
+  </a>
+  <a href="https://github.com/JAHSEH618/omlx">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/card-omlx-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/card-omlx-light.svg">
+      <img alt="oMLX — Apple Silicon LLM inference with continuous batching and SSD KV caching" src="./assets/card-omlx-light.svg" width="49%">
+    </picture>
+  </a>
+  <br>
+  <a href="https://github.com/JAHSEH618/DeepSpec">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/card-deepspec-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/card-deepspec-light.svg">
+      <img alt="DeepSpec — Speculative decoding training, draft-model tuning, and decode evaluation" src="./assets/card-deepspec-light.svg" width="49%">
+    </picture>
+  </a>
+  <a href="https://github.com/JAHSEH618/hisun-skillhub">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/card-skillhub-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/card-skillhub-light.svg">
+      <img alt="hisun-skillhub — Self-hosted enterprise agent skill registry and workflow distribution" src="./assets/card-skillhub-light.svg" width="49%">
+    </picture>
+  </a>
+  <br>
+  <a href="https://github.com/JAHSEH618/CodePilot">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/card-codepilot-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/card-codepilot-light.svg">
+      <img alt="CodePilot — Native desktop GUI for agentic coding workflows" src="./assets/card-codepilot-light.svg" width="49%">
+    </picture>
+  </a>
+  <a href="https://x.com/JahsehLiu">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/card-shopify-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="./assets/card-shopify-light.svg">
+      <img alt="Shopify Apps — Discoverly, MaxProof, ShipLedger, and StockSteer" src="./assets/card-shopify-light.svg" width="49%">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+More public work: <a href="https://github.com/JAHSEH618/meeting">meeting</a> (local diarization + RAG) · <a href="https://github.com/JAHSEH618/bid">bid</a> (LangGraph proposal agent) · <a href="https://github.com/JAHSEH618/markdown2html">markdown2html</a> (WeChat layout tool)
+</p>
+
+## Stack
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/now-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/now-light.svg">
-    <img alt="Currently building ClapPaw, omlx, and Shopify apps" src="./assets/now-light.svg" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/stack-light.svg">
+    <img alt="Core stack: Python, TypeScript, LangGraph, FastAPI, MLX, PyTorch, Postgres, Flutter" src="./assets/stack-light.svg" width="100%">
   </picture>
-</p>
-
-## Selected Projects
-
-| Project | Track | Notes |
-| --- | --- | --- |
-| [ClapPaw](https://github.com/JAHSEH618/ClapPaw) | Agents & Evals | Pet AI Agent with 3-tier memory, deterministic tools, medical guardrails, and JSONL observability |
-| [hisun-skillhub](https://github.com/JAHSEH618/hisun-skillhub) | Agents & Evals | Self-hosted enterprise agent skill registry |
-| [meeting](https://github.com/JAHSEH618/meeting) | Agents & Evals | Local meeting intelligence with speaker diarization and RAG |
-| [bid](https://github.com/JAHSEH618/bid) | Agents & Evals | LangGraph technical proposal agent |
-| [omlx](https://github.com/JAHSEH618/omlx) | Local Inference | Apple Silicon inference with continuous batching and SSD KV caching |
-| [DeepSpec](https://github.com/JAHSEH618/DeepSpec) | Local Inference | Speculative decoding training and evaluation |
-| [CodePilot](https://github.com/JAHSEH618/CodePilot) | 0→1 Products | Desktop GUI for coding agents |
-| [markdown2html](https://github.com/JAHSEH618/markdown2html) | 0→1 Products | Markdown editor and WeChat layout tool |
-| Discoverly · MaxProof · ShipLedger · StockSteer | 0→1 Products | Shopify apps |
-
-## Core Stack
-
-<p>
-  <img alt="Python" src="https://img.shields.io/badge/Python-1f2933?style=flat-square">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-1f2933?style=flat-square">
-  <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-1f2933?style=flat-square">
-  <img alt="MLX" src="https://img.shields.io/badge/MLX-1f2933?style=flat-square">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-1f2933?style=flat-square">
-  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-1f2933?style=flat-square">
 </p>
 
 ## Contributions

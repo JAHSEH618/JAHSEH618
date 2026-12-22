@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="168" viewBox="0 0 440 168" role="img" aria-labelledby="cardTitle cardDesc">
+  <title id="cardTitle">ClapPaw</title>
+  <desc id="cardDesc">Pet AI Agent with 3-tier memory, deterministic tools, medical guardrails &amp; eval loop.</desc>
+  <defs>
+    <clipPath id="cardClip">
+      <rect width="440" height="168" rx="14"/>
+    </clipPath>
+    <radialGradient id="cardGlow" cx="92%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.20"/>
+      <stop offset="48%" stop-color="#818CF8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0D1117" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .pill { font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace; font-size: 10px; letter-spacing: 0.11em; fill: #CBD5E1; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 650; letter-spacing: -0.03em; fill: #F8FAFC; }
+      .body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 450; fill: #94A3B8; }
+      .tag { font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace; font-size: 10px; letter-spacing: 0.02em; fill: #CBD5E1; }
+    </style>
+  </defs>
+  <g clip-path="url(#cardClip)">
+    <rect width="440" height="168" fill="#0D1117"/>
+    <rect width="440" height="168" fill="url(#cardGlow)"/>
+    <rect x="-80" y="0" width="70" height="168" fill="#F8FAFC" opacity="0.035">
+        <animate attributeName="x" values="-80;440" dur="5.8s" repeatCount="indefinite"/>
+      </rect>
+    <rect x="0.5" y="0.5" width="439" height="167" rx="13.5" fill="none" stroke="#21262D"/>
+    <rect x="20" y="18" width="124" height="22" rx="11" fill="#11161F" stroke="#2B3340"/>
+    <text class="pill" x="82.0" y="33" text-anchor="middle">PRIVATE · IN DEV</text>
+    <circle cx="412" cy="30" r="7" fill="#34D399" opacity="0.16">
+        <animate attributeName="r" values="4.5;9;4.5" dur="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.28;0;0.28" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="412" cy="30" r="3.2" fill="#34D399">
+        <animate attributeName="opacity" values="1;0.4;1" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+    <text class="title" x="20" y="68">ClapPaw</text>
+    <text class="body" x="20" y="92">Pet AI Agent with 3-tier memory,</text>
+    <text class="body" x="20" y="110">deterministic tools, medical guardrails &amp; eval loop.</text>
+    <rect x="20" y="128" width="60" height="22" rx="11" fill="#11161F" stroke="#21262D"/>
+      <text class="tag" x="50.0" y="143" text-anchor="middle">FastAPI</text><rect x="86" y="128" width="67" height="22" rx="11" fill="#11161F" stroke="#21262D"/>
+      <text class="tag" x="119.5" y="143" text-anchor="middle">Postgres</text><rect x="159" y="128" width="60" height="22" rx="11" fill="#11161F" stroke="#21262D"/>
+      <text class="tag" x="189.0" y="143" text-anchor="middle">Flutter</text><rect x="225" y="128" width="48" height="22" rx="11" fill="#11161F" stroke="#21262D"/>
+      <text class="tag" x="249.0" y="143" text-anchor="middle">Evals</text>
+  </g>
+</svg>
