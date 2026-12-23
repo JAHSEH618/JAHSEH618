@@ -44,12 +44,12 @@ components:
   choice-selected:
     backgroundColor: "{colors.border-white}"
     textColor: "{colors.window-indigo}"
-    height: "50px"
+    height: "54px"
     width: "828px"
   section-tab:
     backgroundColor: "{colors.window-indigo}"
-    textColor: "{colors.text-white}"
-    height: "46px"
+    textColor: "{colors.text-periwinkle}"
+    height: "32px"
 ---
 
 # Design System: JAHSEH profile
@@ -81,7 +81,7 @@ Deep indigo windows with a white pixel border, read against whatever ground GitH
 - **Text White** (#f6f6fb): titles and names on a window.
 - **Text Periwinkle** (#c3cbf2): running text on a window.
 - **Text Quiet** (#98a2e2): tags, status, the hollow cursor.
-- **Rule Indigo** (#37428f): the rule beside a section tab, and dot leaders.
+- **Rule Indigo** (#37428f): dot leaders.
 
 ### Tertiary
 - **Lamp Yellow** (#f6d27a): the advance mark in the message window, lit windows and the street lamp in the scene.
@@ -90,20 +90,20 @@ Deep indigo windows with a white pixel border, read against whatever ground GitH
 ### Named Rules
 **The White Rule.** A white fill marks the selected choice and the name plate. Nothing else is filled white.
 
-**The Blossom Rule.** In the scene pink is blossom (trees, petals) and the heroine's own dress and blush; in the interface it is only the flower on a section tab.
+**The Blossom Rule.** In the scene pink is blossom (trees, petals) and the heroine's own dress and blush; the interface has none.
 
 ## Typography
 
-**Display Font:** Jersey 25, for the name. **Title Font:** Jersey 15, for bar titles and section tabs. **Body Font:** Departure Mono, the fixed-width text of the game. All three are rasterised once into `scripts/glyphs.json` and drawn pixel by pixel.
+**Display Font:** Jersey 25, for the name. **Title Font:** Jersey 15, for what is spoken and what can be chosen: the message line and bar titles. **Body Font:** Departure Mono, the fixed-width text of the game. All three are rasterised once into `scripts/glyphs.json` and drawn pixel by pixel.
 
 ### Hierarchy
 - **Display** (50px cap height): the name JAHSEH on its plate, once per page.
-- **Title** (30px): the title of each bar, and section tabs.
-- **Body** (16px, 24px line): message text, descriptions, lists, tags.
+- **Title** (30px): the message line and the title of each bar.
+- **Body** (16px, 24px line): descriptions, lists, tags, and the small caps on a section tab.
 
 ## Layout
 
-A single column 828px wide, centred in GitHub's 846px content area. Bars stack with the small gap GitHub leaves between lines of images; sections are separate paragraphs. Inside a bar the cursor sits 24px from the left edge and all text starts at 52px. A section tab carries 20px of empty space above it and sits directly on the window it names.
+A single column 828px wide, centred in GitHub's 846px content area. The scene, the selected choice and the three project bars are one paragraph, so they read as one list of choices at the small gap GitHub leaves between lines of images; the stack and the contributions are separate paragraphs. Inside a bar the cursor sits 26px from the left edge and all text starts at 52px. A section tab overlaps the top-left edge of the window it names, the way the name plate does.
 
 On a phone the column scales down as a whole; nothing reflows.
 
@@ -113,15 +113,15 @@ Flat. No shadows. Depth comes from overlap: the message window overlaps the scen
 
 ## Shapes
 
-Rectangles with the four corner pixels cut. A window is three nested rectangles: rim, white border, fill. No rounded corners, no gradients inside the interface.
+Rectangles with a three-pixel chamfer at each corner. A window is three nested rectangles: rim, white border, fill. A plate is rim, an indigo band, then white, so it holds on GitHub's white page too. No rounded corners, no gradients inside the interface.
 
 ## Components
 
 - **Window:** indigo fill, white border, dark rim. Holds a hollow cursor, a title, a status at the right, running text and a line of tags.
-- **Name plate:** a white window with indigo display text, overlapping the top-left corner of the message window.
+- **Name plate:** a white plate with indigo display text, overlapping the top-left corner of the message window.
 - **Selected choice:** a white bar with indigo title text, a solid cursor that nudges two pixels, and an arrow at the right. One per page: the link to X.
-- **Section tab:** a small window holding a blossom and a title, with a two-pixel rule running to the right edge.
-- **Item grid:** inside a window, a 14-pixel sprite and a name per tool, four to a row.
+- **Section tab:** a small window with a label in fixed-width caps, overlapping the top-left edge of the window it names. Only the contributions tab stands alone, because the graph under it is a remote image.
+- **Item grid:** inside a window, a 14-pixel mark and a name per tool, four to a row. The marks are redrawn in the interface's own three text colours, not in brand colours.
 
 ## Do's and Don'ts
 
@@ -132,5 +132,5 @@ Rectangles with the four corner pixels cut. A window is three nested rectangles:
 
 ### Don't:
 - **Don't** fill anything white except the name plate and the selected choice.
-- **Don't** use pink in the interface beyond the tab flower, or add a second accent colour to it.
+- **Don't** use pink in the interface, or add a second accent colour to it.
 - **Don't** add controls that do nothing; every bar that looks pressable is a link.

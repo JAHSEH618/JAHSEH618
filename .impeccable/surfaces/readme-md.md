@@ -17,7 +17,7 @@ Scope: the whole README (hero, links, projects, stack, contributions heading). M
 
 **STORY:** The visitor sees who is speaking (JAHSEH), reads one line about the work, and picks a choice: follow on X, or open a project.
 
-**FIRST VIEWPORT:** A full-width scene, 828 by 440: night cherry trees over a town for dark theme, afternoon for light. The heroine's bust fills the right third. A message window overlaps the lower edge; a white name plate reading JAHSEH breaks its top-left corner; the line types itself out. Directly below, the selected choice: follow @JahsehLiu on X.
+**FIRST VIEWPORT:** A full-width scene, 828 by 440: night cherry trees over a town for dark theme, afternoon for light. The heroine stands waist-up in the right third. A message window overlaps the lower edge; a white name plate reading JAHSEH breaks its top-left corner; the line types itself out. Directly below, the selected choice, follow @JahsehLiu on X, then the three projects as the other choices.
 
 **FORM:** PC-98-era adventure screen, position 1 of 7 in the grounded list, chosen by the owner over the assigned direction. seed:1e32ace4945f24e2
 

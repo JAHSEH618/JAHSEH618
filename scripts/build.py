@@ -335,31 +335,50 @@ def puffs(c, clusters, rng):
             c.px(cx + rng.range(-rx - 2, rx + 2), cy + rng.range(-ry - 1, ry + 3), rng.pick(['h', 'q']))
 
 # ── the window skin ──────────────────────────────────────────────────────────
+CUT = 3  # pixels taken off each corner of a window
+
+
+def _stamp(c, x, y, w, h, rings, fill):
+    """A window: `rings` from the outside in, then `fill`. A cut corner leaves what is under it alone."""
+    for j in range(h):
+        for i in range(w):
+            di, dj = min(i, w - 1 - i), min(j, h - 1 - j)
+            if di + dj < CUT:
+                continue
+            depth = min(di, dj, di + dj - CUT)
+            c.px(x + i, y + j, rings[depth] if depth < len(rings) else fill)
+
+
 def window(c, x, y, w, h, fill=WIN, edge=EDGE):
-    """Dark rim, white border, flat fill; the four corner pixels are cut."""
-    c.rect(x, y, w, h, RIM)
-    c.rect(x + 1, y + 1, w - 2, h - 2, edge)
-    c.rect(x + 2, y + 2, w - 4, h - 4, fill)
-    for cx, cy in ((x, y), (x + w - 1, y), (x, y + h - 1), (x + w - 1, y + h - 1)):
-        c.clear(cx, cy)
-    for cx, cy in ((x + 1, y + 1), (x + w - 2, y + 1), (x + 1, y + h - 2), (x + w - 2, y + h - 2)):
-        c.px(cx, cy, RIM)
+    """Dark rim, white border, flat fill, chamfered corners."""
+    _stamp(c, x, y, w, h, [RIM, edge], fill)
 
 
 def plate(c, x, y, w, h):
-    """The inverted plate: white, with a dark rim."""
-    window(c, x, y, w, h, PLATE, PLATE)
+    """The inverted plate: white inside an indigo band, so it holds on a white page too."""
+    _stamp(c, x, y, w, h, [RIM, WIN, WIN], PLATE)
 
 
+def tab(c, x, y, label):
+    """A small label in the window skin, made to overlap the top edge of the window it names."""
+    w = text_w(label, BODY) + 17
+    window(c, x, y, w, TAB_H)
+    c.text(label, BODY, x + 9, y + 3, SUB)
+    return w
+
+
+TAB_H = 16
 CURSOR = ['#....', '##...', '###..', '####.', '#####', '####.', '###..', '##...', '#....']
 ADVANCE = ['#######', '.#####.', '..###..', '...#...']
-HOLLOW = ['#....', '#.#..', '#..#.', '#...#', '#..#.', '#.#..', '#....']
+HOLLOW = ['#....', '##...', '#.#..', '#..#.', '#...#', '#..#.', '#.#..', '##...', '#....']
 ARROW = ['......##...', '.......##..', '###########', '###########', '.......##..', '......##...']
+ARROW_BOLD = ['.....##....', '......##...', '.......##..', '##########.', '###########', '##########.',
+              '.......##..', '......##...', '.....##....']
 
 
 # ── hero: the game screen ────────────────────────────────────────────────────
 NAME = 'JAHSEH'
-LINE = 'AI agents · local LLM inference · 0→1 products'
+LINES = ['AI agents · local LLM inference', '0→1 products']
 
 SCENE = {
     'dark': dict(
@@ -368,7 +387,7 @@ SCENE = {
         hill='#262c6b', town='#171b45', town_win=['#f6d27a', '#f6d27a', '#e9935c'], win_p=0.16,
         near='#0b0d22', road='#161a3e', rail=('#c9cfea', '#8d97c9', '#4a5391'), bark='#2a1a30', lamp=True),
     'light': dict(
-        sky=[('#3b86de', 0), ('#5ba2ec', 34), ('#85c0f4', 68), ('#b3dbf9', 100), ('#e2f2fd', 128)],
+        sky=[('#3b86de', 0), ('#5ba2ec', 34), ('#85c0f4', 68), ('#b3dbf9', 100), ('#fbe6cf', 128)],
         star=None, orb=None, orb_shade=None, halo=None,
         hill='#9cc1e4', town='#b9d3ec', town_win=['#eef6fd'], win_p=0.22,
         near='#587fae', road='#8a9bb8', rail=('#ffffff', '#d2deef', '#8aa3c6'), bark='#4a2f35', lamp=False),
@@ -385,7 +404,15 @@ CAT = [  # sits on the rail and watches the town
 ]
 CLOUD = ['......wwwwww..........', '...wwwwwwwwwww...ww...', '.wwwwwwwwwwwwwwwwwwww.', 'wwwwwwwwwwwwwwwwwwwwww',
          '.sssswwwwwwwwwwwssss..']
-GIRL_X, GIRL_FOOT = 316, 181  # centre of her sprite, and the row it runs down to
+GIRL_X, GIRL_TOP = 316, 34  # centre of her sprite, and the row her beret starts on
+
+
+def moonlit(col):
+    """Her colours at night: a little dimmer and cooler, so she stands in the scene's light."""
+    r, g, b = (int(col[i:i + 2], 16) for i in (1, 3, 5))
+    if min(r, g, b) > 170:  # her whites stay white: the beret is the brightest thing in the scene
+        return col
+    return '#%02x%02x%02x' % (int(r * 0.9), int(g * 0.91), b)
 
 
 def hero(theme):
@@ -430,7 +457,12 @@ def hero(theme):
                      (12, -6), (12, -5), (1, -13), (2, -13), (2, -12), (-4, 14), (-3, 14)):
             c.px(ox + x, oy + y, S['orb_shade'])
     else:
-        for x, y in ((92, 40), (206, 16), (150, 86), (16, 92)):
+        # one cumulus bank standing behind the hills; each lobe shades the one behind it
+        for bx, by, br in ((132, 116, 24), (98, 122, 15), (112, 106, 16), (158, 108, 16), (136, 96, 18),
+                           (176, 120, 12), (82, 130, 9), (120, 120, 12), (150, 122, 11)):
+            c.pts(disc(bx + 2, by + 3, br), '#c5ddf5')
+            c.pts(disc(bx, by, br), '#ffffff')
+        for x, y in ((12, 78), (238, 62)):
             c.sprite(x, y, CLOUD, {'w': '#ffffff', 's': '#d3e6f8'})
 
     # far hills, then the town below the slope
@@ -464,10 +496,10 @@ def hero(theme):
     c.rect(0, ry, W, 1, hi)
     c.rect(0, ry + 1, W, 3, mid)
     c.rect(0, ry + 4, W, 1, lo)
-    c.sprite(178, ry - 7, CAT, {'w': hi, 'k': S['near']})
+    c.sprite(228, ry - 7, CAT, {'w': hi, 'k': S['near']})
 
     # street lamp
-    lx = 58
+    lx = 198  # on a rail post, clear of the name plate
     c.rect(lx, 74, 2, ry + 18 - 74, S['near'])
     c.rect(lx - 1, 72, 9, 2, S['near'])
     c.rect(lx + 4, 74, 5, 3, CUE if S['lamp'] else hi)
@@ -481,7 +513,7 @@ def hero(theme):
     bark = S['bark']
     puffs(c, [(396, 44, 16, 9), (372, 26, 20, 10), (336, 14, 22, 9), (296, 10, 18, 7), (258, 8, 16, 6),
               (404, 80, 10, 8), (388, 62, 12, 7), (222, 12, 12, 5)], rng)
-    branch(c, [(408, H), (404, 120), (398, 84), (392, 56)], 9, 5, bark)
+    branch(c, [(391, 172), (393, 140), (397, 92), (392, 56)], 9, 5, bark)  # it stands past the rail; the window hides its foot
     branch(c, [(392, 56), (372, 36), (344, 22), (306, 16), (262, 12), (224, 14)], 4, 1, bark)
     branch(c, [(398, 84), (384, 70), (366, 64)], 3, 1, bark)
     branch(c, [(372, 36), (378, 18), (388, 6)], 3, 1, bark)
@@ -504,7 +536,10 @@ def hero(theme):
 
     # the heroine
     girl, shut = heroine.build(), heroine.build(blink=True)
-    gx, gy = GIRL_X - heroine.W // 2, GIRL_FOOT - heroine.H
+    if night:
+        girl = {k: moonlit(v) for k, v in girl.items()}
+        shut = {k: moonlit(v) for k, v in shut.items()}
+    gx, gy = GIRL_X - heroine.W // 2, GIRL_TOP
     eyes = Canvas(W, H)
     for (x, y), col in girl.items():
         c.px(gx + x, gy + y, col)
@@ -526,11 +561,11 @@ def hero(theme):
 
     # message window, with the name plate breaking its corner
     ui = Canvas(W, H)
-    wy = 176
-    window(ui, 8, wy, W - 16, 36)
+    wy, wh = 155, 57
+    window(ui, 8, wy, W - 16, wh)
     name_w = text_w(NAME, LOGO)
-    plate(ui, 18, wy - 22, name_w + 26, 35)
-    ui.text(NAME, LOGO, 31, wy - 17, PLATE_INK)
+    plate(ui, 18, wy - 27, name_w + 28, 37)
+    ui.text(NAME, LOGO, 32, wy - 21, PLATE_INK)
     for x in range(W):  # the frame of the screen itself
         for y in (0, H - 1):
             ui.px(x, y, RIM)
@@ -541,22 +576,29 @@ def hero(theme):
         ui.clear(cx, cy)
         c.clear(cx, cy)
     layers.append(('', '', ui))
-    x, delay = 22, 0.8
-    for ch in LINE:
-        if ch != ' ':
-            letter = Canvas(W, H)
-            letter.text(ch, BODY, x, wy + 19, INK)
-            layers.append(('r', 'animation-delay:%.2fs' % delay, letter))
-        x += glyphs(ch, BODY)[0][0]
-        delay += 0.045
+    delay = 0.8
+    for n, line in enumerate(LINES):
+        x, y = 24, wy + 12 + n * 20
+        for ch in line:
+            adv = glyphs(ch, TITLE)[0][0]
+            if ch != ' ':
+                letter = Canvas(W, H)
+                if ch == '→':  # the title face has no arrow; this one is drawn to its weight
+                    letter.sprite(x + 1, y + 5, ARROW_BOLD, {'#': INK})
+                    adv = 14
+                else:
+                    letter.text(ch, TITLE, x, y, INK)
+                layers.append(('r', 'animation-delay:%.2fs' % delay, letter))
+            x += adv
+            delay += 0.045
     cue = Canvas(W, H)
-    cue.sprite(W - 26, wy + 23, ADVANCE, {'#': CUE})
+    cue.sprite(W - 27, wy + wh - 13, ADVANCE, {'#': CUE})
     layers.append(('b', 'animation-duration:1.1s', cue))
 
     write('hero-%s' % theme, c, 'JAHSEH: AI agents, local LLM inference, 0→1 products.',
           'A screen from a pixel-art adventure game. A girl in a white beret and a red cardigan stands by a '
-          'guard rail under cherry trees, above a town at %s; petals drift past. In the message window, '
-          'JAHSEH says: "AI agents, local LLM inference, 0→1 products".' % ('night' if night else 'midday'),
+          'guard rail under cherry trees, above a town %s; petals drift past. In the message window, '
+          'JAHSEH says: "AI agents, local LLM inference, 0→1 products".' % ('night' if night else 'in the afternoon'),
           layers)
 
 
@@ -566,13 +608,13 @@ PAD, GUT = 12, 26  # left edge of the cursor, left edge of the text
 
 def choice(slug, label):
     """The selected choice: an inverted bar with the cursor on it."""
-    W, H = 414, 25
+    W, H = 414, 27
     c = Canvas(W, H)
     plate(c, 0, 0, W, H)
-    c.text(label, TITLE, GUT, 5, PLATE_INK)
-    c.sprite(W - PAD - 11, 10, ARROW, {'#': PLATE_INK})
+    c.text(label, TITLE, GUT, 4, PLATE_INK)
+    c.sprite(W - PAD - 13, 11, ARROW, {'#': PLATE_INK})
     cur = Canvas(W, H)
-    cur.sprite(PAD, 8, CURSOR, {'#': PLATE_INK})
+    cur.sprite(PAD + 1, 9, CURSOR, {'#': PLATE_INK})
     write('choice-%s' % slug, c, label, layers=[('n', '', cur)])
 
 
@@ -598,7 +640,7 @@ def project(p):
     H = 9 + 15 + 8 + n * LEAD + 6 + 8 + 10
     c = Canvas(W, H)
     window(c, 0, 0, W, H)
-    c.sprite(PAD, 13, HOLLOW, {'#': DIM})
+    c.sprite(PAD + 1, 13, HOLLOW, {'#': SUB})
     c.text(p['name'], TITLE, GUT, 9, INK)
     c.text_right(p['status'], BODY, edge, 13, DIM)
     y = 32
@@ -618,17 +660,11 @@ def project(p):
 
 
 # ── section tabs and the stack ───────────────────────────────────────────────
-SECTIONS = ['PROJECTS', 'STACK', 'CONTRIBUTIONS']
-
-
 def heading(label):
-    W, H = 414, 33
-    c = Canvas(W, H)
-    w = text_w(label, TITLE) + 40
-    c.rect(0, H - 2, W, 2, RULE)
-    window(c, 0, 10, w, 23)
-    c.sprite(10, 17, BLOSSOM)
-    c.text(label, TITLE, 27, 14, INK)
+    """A tab on its own, for a section whose body is not one of these images."""
+    W = 414
+    c = Canvas(W, TAB_H)
+    tab(c, 10, 0, label)
     write('h-%s' % label.lower(), c, label)
 
 
@@ -758,14 +794,34 @@ TOOLS = {
 STACK = ['Python', 'TypeScript', 'LangGraph', 'FastAPI', 'MLX', 'PyTorch', 'Postgres', 'Flutter']
 
 
+def _lum(col):
+    r, g, b = (int(col[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def mono(rows):
+    """A tool's mark in interface colours: its own colours, lightest first, laid on the text ramp."""
+    keys = sorted({ch for row in rows for ch in row if ch != '.'}, key=lambda k: -_lum(PAL[k]))
+    solid = sum(row.count('.') for row in rows) < 60  # a filled tile or disc: its lettering is cut out of it
+    ramp = (WIN, SUB, DIM) if solid and len(keys) > 1 else (INK, SUB, DIM)
+    return {k: ramp[min(i, 2)] for i, k in enumerate(keys)}
+
+
 def stack():
-    W, H = 414, 58
+    W, top, gap, gutter = 414, 10, 20, 26
+    H = top + 60
     c = Canvas(W, H)
-    window(c, 0, 0, W, H)
-    for i, name in enumerate(STACK):
-        x, y = PAD + 2 + (i % 4) * 99, 11 + (i // 4) * 21
-        c.sprite(x, y, TOOLS[name])
-        assert c.text(name, BODY, x + 20, y + 3, INK) <= x + 97, name
+    window(c, 0, top, W, H - top)
+    tab(c, 10, 0, 'STACK')
+    cols = [STACK[i::4] for i in range(4)]
+    widths = [gap + max(text_w(n, BODY) for n in col) for col in cols]
+    x = (W - sum(widths) - gutter * 3) // 2
+    for col, w in zip(cols, widths):
+        for row, name in enumerate(col):
+            y = top + 17 + row * 21
+            c.sprite(x, y, TOOLS[name], mono(TOOLS[name]))
+            c.text(name, BODY, x + gap, y + 3, INK)
+        x += w + gutter
     write('stack', c, 'Stack: ' + ', '.join(STACK))
 
 
@@ -779,8 +835,7 @@ def main():
     choice('x', 'Follow @JahsehLiu on X')
     for p in PROJECTS:
         project(p)
-    for label in SECTIONS:
-        heading(label)
+    heading('CONTRIBUTIONS')
     stack()
     relink()
 
