@@ -1,0 +1,22 @@
+@ 42 104
+........ccccccccccccc
+.....ccccccccccccccccccc
+...cccccdddddddddddccccccc
+..ccccddcccccccccccdddccccc..............................ccccccccccccc
+.bbbbdbbbbbbbbbbbbbbbbddbbb...........................ccccccccccccccccccc
+.bbbbbbbbbbbbbbbbbbbbbbbbbb.........................cccccccdddddddddddccccc
+.bbbbbbbbbbbbbbbbbbbbbbbbbb........................cccccdddcccccccccccddcccc
+.bbbbbbbbbbbbbbbbbbbbbbbbb0........................bbbddbbbbbbbbbbbbbbbbdbbbb
+0b00bbbbbbbbbbbbbbbbbbbbbb0........................bbbbbbbbbbbbbbbbbbbbbbbbbb
+.0000bbbbbbbbbbbbbbbbbbbb0.........................bbbbbbbbbbbbbbbbbbbbbbbbbb
+..bb00bbbbbbbbbbbbbbbb000..........................0bbbbbbbbbbbbbbbbbbbbbbbbb
+.0000000bbbbbbbbbbbbb000...........................0bbbbbbbbbbbbbbbbbbbbbb00b0
+....bb0b00bbbbbbbbb000bb............................0bbbbbbbbbbbbbbbbbbbb0000
+.....bb00000000000000bb..............................000bbbbbbbbbbbbbbbb00bb
+......bbbb000000000bbb................................000bbbbbbbbbbbbb0000000
+.......bbbbbbbbbbbbbb.................................bb000bbbbbbbbb00b0bb
+.........bbbbbbbbbbb...................................bb00000000000000bb
+...........bbbbbbbb.....................................bbb000000000bbbb
+.........................................................bbbbbbbbbbbbbb
+..........................................................bbbbbbbbbbb
+...........................................................bbbbbbbb
