@@ -21,9 +21,10 @@ jobs:
         uses: Platane/snk@v3
         with:
           github_user_name: JAHSEH618
+          # Blue ramp from the palette in scripts/build.py: empty cell first, then low to high.
           outputs: |
-            dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+            dist/github-contribution-grid-snake.svg?color_snake=#333c57&color_dots=#e9edf1,#73eff7,#41a6f6,#3b5dc9,#29366f
+            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=#f4f4f4&color_dots=#1a1c2c,#29366f,#3b5dc9,#41a6f6,#73eff7
 
       - name: Publish SVGs to the output branch
         uses: crazy-max/ghaction-github-pages@v4
