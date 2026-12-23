@@ -1,0 +1,38 @@
+name: Contribution garden
+
+on:
+  schedule:
+    - cron: "23 0 * * *" # off the hour: runs queued for :00 are often late or dropped
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  grow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # The file names are the ones the contribution snake used to have. Keeping them means
+      # the README always points at a picture that exists, even before the first run.
+      - name: Draw the flower bed
+        run: >
+          python3 scripts/garden.py "$GITHUB_REPOSITORY_OWNER"
+          dist/github-contribution-grid-snake.svg
+          dist/github-contribution-grid-snake-dark.svg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish it to the output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
