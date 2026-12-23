@@ -385,13 +385,13 @@ CAT = [  # sits on the rail and watches the town
 ]
 CLOUD = ['......wwwwww..........', '...wwwwwwwwwww...ww...', '.wwwwwwwwwwwwwwwwwwww.', 'wwwwwwwwwwwwwwwwwwwwww',
          '.sssswwwwwwwwwwwssss..']
-GIRL_X, GIRL_FOOT = 318, 166  # centre of her sprite, and the row it runs down to
+GIRL_X, GIRL_FOOT = 316, 181  # centre of her sprite, and the row it runs down to
 
 
 def hero(theme):
     S = SCENE[theme]
     night = theme == 'dark'
-    W, H, HORIZON = 414, 206, 126
+    W, H, HORIZON = 414, 220, 138
     c = Canvas(W, H)
     layers = []
     rng = Rng(618)
@@ -526,7 +526,7 @@ def hero(theme):
 
     # message window, with the name plate breaking its corner
     ui = Canvas(W, H)
-    wy = 162
+    wy = 176
     window(ui, 8, wy, W - 16, 36)
     name_w = text_w(NAME, LOGO)
     plate(ui, 18, wy - 22, name_w + 26, 35)

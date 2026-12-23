@@ -2,9 +2,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.937560df.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.fd075c2f.svg">
-    <img alt="JAHSEH: AI agents, local LLM inference, 0→1 products." src="./assets/hero-light.fd075c2f.svg" width="828">
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.0cb5c973.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.4c432cb0.svg">
+    <img alt="JAHSEH: AI agents, local LLM inference, 0→1 products." src="./assets/hero-light.4c432cb0.svg" width="828">
   </picture>
   <br>
   <a href="https://x.com/JahsehLiu"><img alt="Follow @JahsehLiu on X" src="./assets/choice-x.8898aeb9.svg" width="828"></a>
