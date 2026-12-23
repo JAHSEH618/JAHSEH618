@@ -27,9 +27,9 @@ PAL = {
 
 UI = {
     'dark': dict(bg='k', edge='d', shadow='m', ink='w', body='s', dim='d',
-                 accent='h', rule='m', slot='d'),
+                 accent='a', rule='m', slot='d'),
     'light': dict(bg='w', edge='k', shadow='s', ink='k', body='m', dim='d',
-                  accent='r', rule='s', slot='k'),
+                  accent='b', rule='s', slot='k'),
 }
 
 
@@ -269,7 +269,6 @@ BLOSSOM = [  # section marker
     '.hhq.qhh.',
     '..hh.hh..',
 ]
-BLOSSOM_S = ['...h...', '..hhh..', 'hhqqqhh', 'hhqrqhh', '.hq.qh.', '.hh.hh.']
 # Pale petals vanish on a white card, so light mode puts the darker pink on the rim.
 PINK = {'dark': {'h': 'h', 'q': 'q', 'r': 'r'}, 'light': {'h': 'q', 'q': 'h', 'r': 'r'}}
 
@@ -315,16 +314,16 @@ ROLE = 'AI agents · local LLM inference · 0→1 products'
 SCENE = {
     'dark': dict(
         sky=[('k', 0), ('n', 56), ('b', 71)], frame='m', orb='w', orb_shade='s',
-        far='p', far_win='r', near='k', win=['y', 'y', 'y', 'o'], win_p=0.42,
+        far='m', far_win='d', near='k', win=['y', 'y', 'y', 'o'], win_p=0.42,
         bark='m', water='k', ripple='n', glint='b', quay='m',
-        name='w', name_side='q', name_drop='r', outline=None, role='s',
+        name='w', name_side='a', name_drop='b', outline=None, role='s',
         boat=dict(H='d', C='s', Y='y'),
     ),
     'light': dict(
-        sky=[('a', 0), ('c', 56), ('i', 72)], frame='k', orb='y', orb_shade='w',
+        sky=[('a', 0), ('c', 56), ('w', 72)], frame='k', orb='y', orb_shade='w',
         far='s', far_win='w', near='m', win=['c', 'c', 'w', 'y'], win_p=0.5,
         bark='k', water='b', ripple='a', glint='w', quay='k',
-        name='w', name_side='q', name_drop='r', outline='k', role='k',
+        name='w', name_side='b', name_drop='n', outline='k', role='k',
         boat=dict(H='w', C='w', Y='r'),
     ),
 }
@@ -533,7 +532,7 @@ def hero(theme):
 
 # ── project cards ────────────────────────────────────────────────────────────
 ICONS = {
-    'paw': ('q', [
+    'paw': ('o', [
         '................',
         '................',
         '.....kk..kk.....',
@@ -548,57 +547,6 @@ ICONS = {
         '...kwwwwwwwwk...',
         '...kwwwkkwwwk...',
         '....kkk..kkk....',
-        '................',
-        '................']),
-    'chip': ('a', [
-        '................',
-        '....k.k..k.k....',
-        '....k.k..k.k....',
-        '...kkkkkkkkkk...',
-        '.kkkddddddddkkk.',
-        '...kddddddddk...',
-        '.kkkddkkkkddkkk.',
-        '...kddkyykddk...',
-        '...kddkyykddk...',
-        '.kkkddkkkkddkkk.',
-        '...kddddddddk...',
-        '.kkkddddddddkkk.',
-        '...kkkkkkkkkk...',
-        '....k.k..k.k....',
-        '....k.k..k.k....',
-        '................']),
-    'book': ('t', [
-        '................',
-        '...kkkkkkkkkk...',
-        '..krrrrrrrrrwk..',
-        '..krrrrrrrrrwk..',
-        '..krrrryrrrrwk..',
-        '..krrryyyrrrwk..',
-        '..krryyyyyrrwk..',
-        '..krrryyyrrrwk..',
-        '..krrrryrrrrwk..',
-        '..krrrrrrrrrwk..',
-        '..krrrrrrrrrwk..',
-        '..kkkkkkkkkkwk..',
-        '..kwwwwwwwwwwk..',
-        '...kkkkkkkkkk...',
-        '................',
-        '................']),
-    'term': ('b', [
-        '................',
-        '.kkkkkkkkkkkkkk.',
-        '.ksssssssrsysgk.',
-        '.kkkkkkkkkkkkkk.',
-        '.kkkkkkkkkkkkkk.',
-        '.kklkkkkkkkkkkk.',
-        '.kkklkkkkkkkkkk.',
-        '.kkkklkkkkkkkkk.',
-        '.kkklkkkkkkkkkk.',
-        '.kklkkklllkkkkk.',
-        '.kkkkkkkkkkkkkk.',
-        '.kkkkkkkkkkkkkk.',
-        '.kkkkkkkkkkkkkk.',
-        '................',
         '................',
         '................']),
     'bag': ('g', [
@@ -641,19 +589,10 @@ PROJECTS = [
     dict(id='clappaw', icon='paw', name='ClapPaw', kicker='PRIVATE · IN DEV',
          text='Pet AI agent with 3-tier memory, deterministic tools, medical guardrails and an eval loop.',
          tags=['FastAPI', 'Postgres', 'Flutter']),
-    dict(id='omlx', icon='chip', name='oMLX', kicker='LOCAL INFERENCE',
-         text='LLM inference engine for Apple Silicon with continuous batching and SSD KV caching.',
-         tags=['MLX', 'Apple Silicon', 'KV cache']),
-    dict(id='skillhub', icon='book', name='hisun-skillhub', kicker='AGENT INFRA',
-         text='Self-hosted enterprise registry for agent skills, with workflow distribution.',
-         tags=['Agent skills', 'Registry', 'Infra']),
-    dict(id='codepilot', icon='term', name='CodePilot', kicker='0→1 PRODUCT',
-         text='Native desktop GUI for agentic coding workflows.',
-         tags=['TypeScript', 'Desktop', 'Agents']),
     dict(id='shopify', icon='bag', name='Shopify Apps', kicker='0→1 PRODUCTS',
          text='Discoverly · MaxProof · ShipLedger · StockSteer',
          tags=[['GEO', 'Shoppable video'], ['3PL', 'Inventory']]),
-    dict(id='more', icon='chest', name='More repos', kicker='PUBLIC',
+    dict(id='more', icon='chest', name='More repos', kicker='PUBLIC', wide=True,
          rows=[('meeting', 'local diarization + RAG'), ('bid', 'LangGraph proposal agent'),
                ('markdown2html', 'WeChat layout tool')],
          tags=['All repositories →']),
@@ -696,10 +635,6 @@ def card(p, theme):
     icon.sprite(6, 6, rows)
     c.text(p['name'], 'jersey10', 27, 6, u['ink'])
     c.text(p['kicker'], 'tiny5', 27, 18, u['accent'])
-    pink = PINK[theme]
-    c.sprite(W - 15, 5, BLOSSOM_S, pink)
-    c.px(W - 19, 10, pink['h'])
-    c.px(W - 12, 13, pink['q'])
     if 'rows' in p:
         lines = len(p['rows'])
         for i, (name, note) in enumerate(p['rows']):
@@ -717,6 +652,32 @@ def card(p, theme):
           [('u', 'animation-delay:-%.1fs' % (PROJECTS.index(p) * 0.37), icon)])
 
 
+def wide_card(p, theme):
+    """Full-width row: title block on the left, the repo list on the right."""
+    W, H = 276, 40
+    c, u = panel(W, H, theme)
+    tile, rows = ICONS[p['icon']]
+    c.box(5, 5, 18, 18, tile, tile)
+    icon = Canvas(W, H)
+    icon.sprite(6, 6, rows)
+    left = c.text(p['name'], 'jersey10', 27, 6, u['ink'])
+    c.text(p['kicker'], 'tiny5', 27, 18, u['accent'])
+    chips(c, 6, 35, p['tags'], u)
+    left = max(left, 6 + text_w(p['tags'][0], 'tiny5') + 6)
+    for y in range(6, H - 7, 2):  # dotted divider
+        c.px(left + 8, y, u['rule'])
+    x0 = left + 18
+    x1 = x0 + max(text_w(name, 'tiny5') for name, _ in p['rows']) + 8
+    for i, (name, note) in enumerate(p['rows']):
+        y = 8 + i * 9
+        c.rect(x0 - 6, y + 1, 2, 3, u['accent'])
+        c.text(name, 'tiny5', x0, y, u['ink'])
+        assert c.text(note, 'tiny5', x1, y, u['body']) <= W - 7, name
+    write('card-%s-%s.svg' % (p['id'], theme), c, p['name'],
+          '; '.join('%s: %s' % r for r in p['rows']),
+          [('u', 'animation-delay:-%.1fs' % (PROJECTS.index(p) * 0.37), icon)])
+
+
 # ── section headings, button, stack ──────────────────────────────────────────
 def heading(slug, label, theme):
     W, H = 276, 14
@@ -730,9 +691,6 @@ def heading(slug, label, theme):
         for j in (6, 7):
             if fade >= 1 or dither(i, j) < fade:
                 c.px(i, j, u['rule'])
-    for i, j, col in ((W - 30, 3, 'h'), (W - 19, 10, 'q'), (W - 9, 5, 'h'), (W - 44, 11, 'q')):
-        c.px(i, j, pink[col])
-        c.px(i + 1, j + 1, pink['q'])
     write('h-%s-%s.svg' % (slug, theme), c, label)
 
 
@@ -742,9 +700,9 @@ def button(slug, label, theme):
     c.rect(1, 2, w, 17, 'k' if theme == 'light' else 'm')
     c.clear(w, 18)
     c.clear(1, 18)
-    c.box(0, 0, w, 17, 'k', 'h')
-    c.rect(1, 1, w - 2, 1, 'i')
-    c.rect(1, 15, w - 2, 1, 'q')
+    c.box(0, 0, w, 17, 'k', 'a')
+    c.rect(1, 1, w - 2, 1, 'c')
+    c.rect(1, 15, w - 2, 1, 'b')
     c.text(label, 'jersey10', 7, 3, 'k')
     write('btn-%s-%s.svg' % (slug, theme), c, label)
 
@@ -894,7 +852,7 @@ def main():
     for theme in ('dark', 'light'):
         hero(theme)
         for p in PROJECTS:
-            card(p, theme)
+            (wide_card if p.get('wide') else card)(p, theme)
         heading('projects', 'PROJECTS', theme)
         heading('stack', 'STACK', theme)
         heading('contributions', 'CONTRIBUTIONS', theme)

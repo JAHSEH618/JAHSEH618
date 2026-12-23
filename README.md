@@ -30,32 +30,16 @@
     <source media="(prefers-color-scheme: light)" srcset="./assets/card-clappaw-light.svg">
     <img alt="ClapPaw (private, in development): pet AI agent with 3-tier memory, deterministic tools, medical guardrails and an eval loop." src="./assets/card-clappaw-light.svg" width="411">
   </picture></a>
-  <a href="https://github.com/JAHSEH618/omlx"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/card-omlx-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/card-omlx-light.svg">
-    <img alt="oMLX: LLM inference engine for Apple Silicon with continuous batching and SSD KV caching." src="./assets/card-omlx-light.svg" width="411">
-  </picture></a>
-  <br>
-  <a href="https://github.com/JAHSEH618/hisun-skillhub"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/card-skillhub-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/card-skillhub-light.svg">
-    <img alt="hisun-skillhub: self-hosted enterprise registry for agent skills, with workflow distribution." src="./assets/card-skillhub-light.svg" width="411">
-  </picture></a>
-  <a href="https://github.com/JAHSEH618/CodePilot"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/card-codepilot-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/card-codepilot-light.svg">
-    <img alt="CodePilot: native desktop GUI for agentic coding workflows." src="./assets/card-codepilot-light.svg" width="411">
-  </picture></a>
-  <br>
   <a href="https://x.com/JahsehLiu"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/card-shopify-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/card-shopify-light.svg">
     <img alt="Shopify apps: Discoverly, MaxProof, ShipLedger and StockSteer." src="./assets/card-shopify-light.svg" width="411">
   </picture></a>
+  <br>
   <a href="https://github.com/JAHSEH618?tab=repositories"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/card-more-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/card-more-light.svg">
-    <img alt="More repos: meeting (local diarization + RAG), bid (LangGraph proposal agent), markdown2html (WeChat layout tool)." src="./assets/card-more-light.svg" width="411">
+    <img alt="More repos: meeting (local diarization + RAG), bid (LangGraph proposal agent), markdown2html (WeChat layout tool)." src="./assets/card-more-light.svg" width="828">
   </picture></a>
 </p>
 
