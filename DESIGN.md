@@ -66,7 +66,7 @@ Every image is drawn on a pixel grid by `scripts/build.py` and shipped as SVG. O
 - One window skin, in both themes.
 - White means "this is selected" or "this is the speaker's name", and nothing else.
 - Gradients are ordered dithering, never smooth.
-- Pink belongs to the cherry blossom; red belongs to the heroine's cardigan.
+- Pink belongs to the cherry blossom; red, and the strip of pink dress under it, belong to the heroine.
 
 ## Colors
 
@@ -90,7 +90,7 @@ Deep indigo windows with a white pixel border, read against whatever ground GitH
 ### Named Rules
 **The White Rule.** A white fill marks the selected choice and the name plate. Nothing else is filled white.
 
-**The Blossom Rule.** Pink appears only where there is blossom: the trees, the petals, the flower on a section tab.
+**The Blossom Rule.** In the scene pink is blossom (trees, petals) and the heroine's own dress and blush; in the interface it is only the flower on a section tab.
 
 ## Typography
 
@@ -132,5 +132,5 @@ Rectangles with the four corner pixels cut. A window is three nested rectangles:
 
 ### Don't:
 - **Don't** fill anything white except the name plate and the selected choice.
-- **Don't** use pink outside blossom, or a second accent colour in the interface.
+- **Don't** use pink in the interface beyond the tab flower, or add a second accent colour to it.
 - **Don't** add controls that do nothing; every bar that looks pressable is a link.

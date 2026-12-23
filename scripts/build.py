@@ -553,7 +553,7 @@ def hero(theme):
     cue.sprite(W - 26, wy + 23, ADVANCE, {'#': CUE})
     layers.append(('b', 'animation-duration:1.1s', cue))
 
-    write('hero-%s' % theme, c, 'JAHSEH — AI agents, local LLM inference, 0→1 products.',
+    write('hero-%s' % theme, c, 'JAHSEH: AI agents, local LLM inference, 0→1 products.',
           'A screen from a pixel-art adventure game. A girl in a white beret and a red cardigan stands by a '
           'guard rail under cherry trees, above a town at %s; petals drift past. In the message window, '
           'JAHSEH says: "AI agents, local LLM inference, 0→1 products".' % ('night' if night else 'midday'),
