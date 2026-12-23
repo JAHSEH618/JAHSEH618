@@ -532,11 +532,6 @@ def meeting(c, rng):
     spill(c, x0 + 6, x1 - 6)
 
 
-def sheet(c, x, y, w, h):
-    c.rect(x, y, w, h, 'x')
-    c.rect(x, y, w - 1, h - 1, 'w')
-
-
 def bid(c, rng):
     """A scrivener's: proposals drawn up, stamped and set out to read."""
     g = GROUND
@@ -608,64 +603,115 @@ def bid(c, rng):
     drift(c, ((118, 26, 12, 3), (98, 34, 14, 10)))
 
 
-def markdown2html(c, rng):
-    """A printer's: rough copy in on the left, a laid-out page out on the right."""
-    g = GROUND
-    x0, x1 = 9, 129
-    tree(c, 98, 72, .78, rng, 0, False)
-    # board across the whole front
-    c.rect(x0 + 3, 44, x1 - x0 - 6, g - 44, 'j')
-    c.rect(x0 + 4, 45, x1 - x0 - 8, g - 46, 'Y')
-    c.rect(x0 + 4, 84, x1 - x0 - 8, 12, 'Z')
-    board(c, 69, 24, 'markdown2html', 'stall', 5, '1', '0', 'Y', '3')
-    awning(c, x0 - 3, 45, x1 - x0 + 6, 8, 9, '7', '5')
-    # line with sheets drying on it
-    c.line([(x0 + 6, 58), (69, 61), (x1 - 7, 58)], 'G')
-    for x in (x0 + 3, x1 - 6):
-        c.rect(x, 53, 3, 43, 'G')
-        c.rect(x, 53, 1, 43, 'E')
-    sheet(c, 21, 60, 25, 28)
-    c.sprite(24, 63, ['1111111111111111111', '1.................1', '1.1...1....1......1', '1.11.11....1......1', '1.1.1.1..1.1.1....1', '1.1...1...111.....1', '1.1...1....1......1', '1.................1', '1111111111111111111'])
-    for y, w in ((75, 15), (78, 18), (81, 11), (84, 16)):
-        c.rect(24, y, w, 1, 'g')
-    sheet(c, 92, 60, 25, 28)
-    c.rect(95, 63, 19, 3, 'M')
-    c.rect(95, 68, 10, 8, 'U')
-    c.sprite(95, 71, ['....M.....', '..LMMM....', 'LLLMMMMLLL', 'MMMMMMMMMM', 'MMMMMMMMMM'])
-    c.sprite(101, 69, ['oo', 'oo'])
-    for y, w in ((68, 7), (71, 7), (74, 5)):
-        c.rect(107, y, w, 1, 'V')
-    for y, w in ((79, 19), (82, 19), (85, 12)):
-        c.rect(95, y, w, 1, 'V')
-    # the press
-    for x in (57, 78):
-        c.rect(x, 68, 4, 25, 'j')
-        c.rect(x + 1, 68, 1, 25, 'h')
-    c.rect(59, 84, 21, 3, 'w')
-    c.rect(59, 86, 21, 1, 'V')
-    c.rect(56, 87, 27, 4, 'j')
-    c.rect(57, 88, 25, 1, 'h')
+def gable(c, x0, x1, top, eave, wall):
+    """A karahafu, the curved gable of a festival cart, in green copper."""
+    mid, half = (x0 + x1) / 2, (x1 - x0) / 2
+    for x in range(x0, x1 + 1):
+        u = abs(x - mid) / half
+        y = round(eave - (eave - top) * ((1 + math.cos(math.pi * u)) / 2) ** 1.2 - 3 * max(0, (u - .8) / .2) ** 2)
+        seam = round(x - mid) % 7 == 0
+        for k, ch in enumerate('jLMMMjoGj'):
+            c.fill({(x, y + k)}, 'i' if seam and ch == 'M' else 'w' if seam and ch == 'L' else ch)
+        if u < .86:
+            c.rect(x, y + 9, 1, max(0, eave + 6 - y), wall)
 
-    def press(a, f):
-        a.rect(68, 60, 3, 14 + f * 2, 'j')
-        a.rect(69, 60, 1, 14 + f * 2, 'g')
-        a.rect(61, 74 + f * 2, 17, 5, 'j')
-        a.rect(62, 75 + f * 2, 15, 2, 'h')
-        a.rect(56, 65, 27, 3, 'j')
-        a.rect(57, 65, 25, 1, 'x')
-        a.line([(69, 61), (84, 57 + f * 2)], 'j', False)
-        a.rect(84, 55 + f * 2, 4, 4, 'r')
-        a.rect(84, 58 + f * 2, 4, 1, 's')
-    c.act(press, [(0, 1.8), (1, .15), (2, .9), (1, .15)])
-    # counter
-    c.rect(x0, 92, x1 - x0, 5, 'j')
-    c.rect(x0 + 1, 93, x1 - x0 - 2, 2, 'E')
-    c.rect(x0 + 1, 95, x1 - x0 - 2, 1, 'F')
-    planks(c, x0 + 3, 97, x1 - x0 - 6, g - 97, 8)
-    cat(c, 100, 85, GINGER, loaf=True, delay=1.5)
+
+def wheel(c, x, y, r):
+    for k, ch in ((.3, 'j'), (1.3, 'E'), (3.3, 'G')):
+        c.fill(ellipse(x, y, r - k), ch)
+    for dx, dy in ((1, 0), (0, 1), (.7, .7), (.7, -.7)):
+        c.line([(x - dx * (r - 3), y - dy * (r - 3)), (x + dx * (r - 3), y + dy * (r - 3))], 'E', False)
+    c.fill(ellipse(x, y, 2.2), 'j')
+    c.fill(ellipse(x, y, 1), 'o')
+
+
+BRUSH = ['..j..', '..r..', '..r..', '..r..', '.oOo.', '.111.', '.111.', '..1..']
+LENS = ['.......oo', '......oo.', '..nnnoo..', '.nUUUn...', 'nUwUUUn..', 'nUwUUUn..', 'nUUUUUn..', '.nUUUn...', '..nnn....']
+ROBOT = [              # its eyes and lamp (n) light up when a sheet passes
+    '......n......', '......j......', '..jjjjjjjjj..', '.jgggggggvvj.', '.jg0000000hj.', 'jjg0n000n0hjj', 'jhg0n000n0hhj', 'jjg0000000hjj',
+    '.jhhhhhhhhij.', '..jjjjjjjjj..', '...jhhhhij...', '..jhhnhhhij..', '..jhhhhhhij..', '..jjjjjjjjj..']
+
+
+def flow_kit(c, rng):
+    """A cart where a sheet passes from one to the next: written, read twice, then checked by machine."""
+    g = GROUND
+    x0, x1 = 13, 125
+    tree(c, 112, 66, .72, rng, 0, False)
+    # opening, posts
+    c.rect(x0, 38, x1 - x0, 58, 'j')
+    c.rect(x0 + 1, 39, x1 - x0 - 2, 56, 'Y')
+    c.rect(x0 + 1, 76, x1 - x0 - 2, 18, 'Z')
+    gable(c, 3, 135, 3, 28, 'F')
+    c.rect(x0 - 4, 38, x1 - x0 + 8, 5, 'j')
+    c.rect(x0 - 3, 39, x1 - x0 + 6, 2, 'r')
+    c.rect(x0 - 3, 41, x1 - x0 + 6, 1, 'q')
+    for x in (x0 - 4, x1 + 1):
+        c.rect(x, 39, 3, 3, 'o')
+    for x in (x0, x1 - 5):
+        c.rect(x, 43, 5, g - 43, 'j')
+        c.rect(x + 1, 43, 3, g - 44, 'r')
+        c.rect(x + 3, 43, 1, g - 44, 'q')
+    cloth(c, x0 + 5, 44, x1 - x0 - 10, 8, 6, '3', '4', slit=2)
+    for i in range(6):
+        c.sprite(x0 + 9 + i * 17, 47, ['..ww....', '.w..w..w', 'w....ww.'])
+    c.sprite(63, 11, ['ooo.......ooo', 'oOOoo.o.ooOOo', '.ooOOoOoOOoo.', '...ooOOOoo...', '.....oOo.....', '.....oOo.....', '......o......'])
+    board(c, 69, 26, 'flow-kit', 'stall', 7)
+    # shelf with the staff on it
+    c.rect(x0 + 5, 69, x1 - x0 - 10, 3, 'j')
+    c.rect(x0 + 5, 69, x1 - x0 - 10, 1, 'E')
+    at = [30, 56, 82, 108]
+    for x, coat, delay in zip(at, (WHITE, BLACK, GINGER), (3, 6, 1)):
+        cat(c, x - 4, 56, coat, delay=delay)
+    # cart
+    c.rect(x0 - 3, 93, x1 - x0 + 6, 4, 'j')
+    c.rect(x0 - 2, 94, x1 - x0 + 4, 1, 'i')
+    c.rect(x0 + 2, 97, x1 - x0 - 4, 11, 'j')
+    c.rect(x0 + 3, 97, x1 - x0 - 6, 10, 'F')
+    for i in range(5):
+        for j in range(2):
+            framed(c, 47 + i * 9, 97 + j * 5, 9, 5, 'E', 'G')
+            c.fill({(51 + i * 9, 99 + j * 5)}, 'j')
+    for x in (32, 106):
+        wheel(c, x, 102, 9)
+
+    pitch, steps = 26, (0, 1, 3, 6, 10, 14, 18, 21, 23, 25, 26, 26)
+
+    def sheets(a, f):
+        t = Art(c.w, c.h)
+        for k in range(-1, 4):
+            x, y, done = at[0] + pitch * k + steps[f], 83, k + 1
+            framed(t, x - 4, y, 9, 10, 'w', 'M' if done == 4 else 'j')
+            if done:
+                t.rect(x - 2, y + 2, 5, 1, 'h')
+                t.rect(x - 2, y + 4, 4, 1, 'h')
+            if done in (2, 3):
+                t.rect(x - 2, y + 6, 2, 2, 'r')
+            if done == 3:
+                t.rect(x + 1, y + 6, 2, 2, '3')
+            if done == 4:
+                t.sprite(x - 2, y + 5, ['....M', '...M.', 'M.M..', '.M...'])
+        for x in range(steps[f] % 13, c.w, 13):
+            t.rect(x, 94, 3, 1, 'g')
+        for (x, y), ch in t.g.items():
+            if x0 + 5 <= x < x1 - 5:
+                a.fill({(x, y)}, ch)
+    move = [(k, .06) for k in range(1, 10)]
+    c.act(sheets, [(0, 1.5)] + move + [(10, .35), (11, .4)])
+
+    def tools(a, f):
+        y = 72 + 5 * f
+        a.sprite(at[0] - 2, y, BRUSH)
+        a.sprite(at[1] - 3, y, LENS, {'n': 'r'})
+        a.sprite(at[2] - 3, y, LENS, {'n': '3'})
+        a.rect(at[3] - 1, 72, 3, 3 + 5 * f, 'g')
+        a.rect(at[3] - 4, y + 3, 9, 3, 'j')
+        a.rect(at[3] - 3, y + 4, 7, 1, 'M')
+        a.sprite(at[3] - 6, 55, ROBOT, {'n': 'TL'[f]})
+    c.act(tools, [(0, 1.5 + .54 + .35), (1, .4)])
     pot(c, 0, g - 7, 9, 7, rng, 'shrub')
+    parcel(c, 128, g - 9, 10, 9)
     spill(c, x0 + 6, x1 - 6)
-    drift(c, ((112, 12, 13, 6), (92, 16, 15, 1)))
+    drift(c, ((128, 12, 13, 6), (116, 6, 15, 1)))
 
 
 # ── the end of the lane ──────────────────────────────────────────────────────
@@ -792,7 +838,7 @@ SHOPS = {
     'shopify': (207, 196, 0, shopify, about_shopify, 11),
     'meeting': (138, 142, 0, meeting, about('local diarization + RAG'), 5),
     'bid': (138, 142, 0, bid, about('LangGraph proposal agent'), 9),
-    'markdown2html': (138, 142, 0, markdown2html, about('WeChat layout tool'), 3),
+    'flow-kit': (138, 142, 0, flow_kit, about('multi-agent workflow'), 3),
     'repositories': (207, 74, 46, signpost, None, 21),
     'x': (207, 74, 46, postbox, None, 23),
 }

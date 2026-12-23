@@ -20,9 +20,9 @@
     src="./assets/meeting-light.svg" width="276" align="top"
     alt="meeting: local diarization + RAG"></picture></a><a href="https://github.com/JAHSEH618/bid"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/bid-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./assets/bid-light.svg"><img
     src="./assets/bid-light.svg" width="276" align="top"
-    alt="bid: LangGraph proposal agent"></picture></a><a href="https://github.com/JAHSEH618/markdown2html"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/markdown2html-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./assets/markdown2html-light.svg"><img
-    src="./assets/markdown2html-light.svg" width="276" align="top"
-    alt="markdown2html: WeChat layout tool"></picture></a>
+    alt="bid: LangGraph proposal agent"></picture></a><a href="https://github.com/JAHSEH618/flow-kit"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/flow-kit-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./assets/flow-kit-light.svg"><img
+    src="./assets/flow-kit-light.svg" width="276" align="top"
+    alt="flow-kit: multi-agent workflow"></picture></a>
 </p>
 
 <p align="center">

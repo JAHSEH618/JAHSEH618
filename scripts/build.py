@@ -20,7 +20,7 @@ TITLES = {
     'shopify': 'Shopify Apps',
     'meeting': 'meeting',
     'bid': 'bid',
-    'markdown2html': 'markdown2html',
+    'flow-kit': 'flow-kit',
     'repositories': 'All repositories',
     'x': '@JahsehLiu on X',
 }
