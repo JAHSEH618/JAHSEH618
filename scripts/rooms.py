@@ -248,7 +248,7 @@ def clappaw(night, pose=0):
     s.sprite(50, 62, .7, folk.GIRL_CAT if pose != 1 else folk.patch(folk.GIRL_CAT, folk.SHUT), shade=2.5)
     robot(s, 66, 54, .7, 'crimson')
     pendant(s, 38, 48, 55, 7, 66)
-    return lights(s, night, [(42, 52, 49, 104, '#ffb765', 2.5), (8, 46, 30, 44, '#7f9cff', .5, 0), (15, 49, 20, 26, '#ff8f9c', .7, 0), (94, 94, 40, 130, '#ff9a80', .42, 0)])
+    return lights(s, night, [(42, 52, 49, 104, '#ffb765', 2.5), (8, 46, 30, 44, '#7f9cff', .5, 0), (15, 49, 20, 26, '#ff8f9c', .7, 0), (89, 89, 40, 130, '#ff9a80', .42, 0)])
 
 
 # ── Shopify Apps ─────────────────────────────────────────────────────────────
@@ -327,7 +327,8 @@ def shopify(night, pose=0):
     crate(s, 32, 66, 0, 12, 10, 6)
     s.sprite(37, 70, 5, folk.CAT_PEEK, swap=folk.GINGER)
     s.sprite(70, 66, 0, folk.CAT_SIT if pose != 2 else folk.CAT_TAIL, flip=True, shade=2.5)
-    lamps = [(16, 70, 32, 50, '#ffb765', 1.5), (16, 36, 32, 50, '#ffc98a', 1.5), (36, 16, 32, 50, '#ffb765', 1.5), (70, 16, 32, 50, '#ffc07a', 1.5), (50, 50, 56, 115, '#ffab7a', 1.5), (96, 96, 40, 130, '#8f86ff', .3, 0)]
+    stalls = [(16, 70, '#ffb765'), (16, 36, '#ffc98a'), (36, 16, '#ffb765'), (70, 16, '#ffc07a')]
+    lamps = [(x, y, 24, 33, ink, 2.8) for x, y, ink in stalls] + [(64, 64, 60, 118, '#ffcf9c', 1.35), (62, 60, 30, 60, '#ffe0ba', 1.2, None), (89, 89, 40, 130, '#8f86ff', .3, 0)]
     return lights(s, night, lamps, sun=.55, slope=(.3, -.62, .72))
 
 
@@ -378,7 +379,7 @@ def meeting(night, pose=0):
             continue
         rows, swap = bubble(ink, bars)
         s.sprite(x, y, z, rows, swap=swap, dx=5 if ink != 'onb' else -3)
-    return lights(s, night, [(30, 30, 43, 86, '#ffbd70', 2.5), (6, 28, 26, 34, '#8fb4ff', .8, 0), (62, 62, 34, 90, '#ff9a80', .4, 0)], sun=.5, slope=(.25, -.62, .74))
+    return lights(s, night, [(30, 30, 43, 86, '#ffbd70', 2.5), (6, 28, 26, 34, '#8fb4ff', .8, 0), (55, 55, 34, 90, '#ff9a80', .4, 0)], sun=.5, slope=(.25, -.62, .74))
 
 
 # ── bid ──────────────────────────────────────────────────────────────────────
@@ -423,7 +424,7 @@ def bid(night, pose=0):
     s.sprite(18, 49, 7, folk.CAT_LOAF if pose != 2 else folk.CAT_LOAF_TAIL, shade=3)
     crate(s, 40, 44, 0, 9, 8, 6)
     s.box(41, 45, 6, 7, 6, 3, 'paperw', left='paperl', right='steel')
-    return lights(s, night, [(42, 30, 23, 76, '#ffbe72', 2.4), (28, 34, 43, 90, '#ffc98f', 2.1), (62, 62, 34, 90, '#a58fff', .35, 0)], sun=.5, slope=(.25, -.62, .74))
+    return lights(s, night, [(42, 30, 23, 76, '#ffbe72', 2.4), (28, 34, 43, 90, '#ffc98f', 2.1), (55, 55, 34, 90, '#a58fff', .35, 0)], sun=.5, slope=(.25, -.62, .74))
 
 
 # ── flow-kit ─────────────────────────────────────────────────────────────────
@@ -484,7 +485,7 @@ def flow_kit(night, pose=0):
     robot(s, 32, 54, 0, 'crimson')
     s.box(25, 25, 0, 12, 12, 5, 'oak', top='oakf3')
     s.sprite(31, 31, 5, folk.CAT_SIT if pose != 2 else folk.CAT_TAIL, shade=3)
-    return lights(s, night, [(31, 31, 36, 86, '#ffc487', 2.0), (6, 28, 40, 40, '#8fb4ff', .5, 0), (62, 62, 34, 90, '#7fa0ff', .4, 0)], sun=.5, slope=(.25, -.62, .74))
+    return lights(s, night, [(31, 31, 36, 86, '#ffc487', 2.0), (6, 28, 40, 40, '#8fb4ff', .5, 0), (55, 55, 34, 90, '#7fa0ff', .4, 0)], sun=.5, slope=(.25, -.62, .74))
 
 
 # ── the two links ────────────────────────────────────────────────────────────

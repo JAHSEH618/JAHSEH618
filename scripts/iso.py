@@ -242,7 +242,7 @@ class Room:
 
     # ── light ──
     def lamp(self, x, y, z, reach, colour, power=1.0, size=2.5):
-        """A round lamp; `size` softens its shadows, 0 casts none."""
+        """A round lamp; `size` softens its shadows, 0 casts none, None lights only the figures."""
         self.lamps.append((x, y, z, reach, linear(colour), power, size))
 
     def blocked(self, p, d, far, skip=.35):
@@ -311,7 +311,7 @@ class Room:
         for x, y, z, reach, colour, power, size in self.lamps:
             dx, dy, dz = x - pos[0], y - pos[1], z - pos[2]
             far = math.sqrt(dx * dx + dy * dy + (dz * TALL) ** 2) or 1e-6
-            if far > reach:
+            if far > reach or size is None and face != ROUND:
                 continue
             k = (n[0] * dx + n[1] * dy + n[2] * dz * TALL) / far
             if face == ROUND:
