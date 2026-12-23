@@ -50,7 +50,7 @@ def fetch(login, token):
     body = json.dumps({'query': QUERY, 'variables': {'login': login}}).encode()
     url = os.environ.get('GITHUB_GRAPHQL_URL', 'https://api.github.com/graphql')
     req = urllib.request.Request(url, body, {
-        'Authorization': 'bearer ' + token, 'Content-Type': 'application/json', 'User-Agent': login + '-readme'})
+        'Authorization': 'bearer ' + token, 'Content-Type': 'application/json', 'User-Agent': 'contribution-garden'})
     with urllib.request.urlopen(req, timeout=60) as res:
         reply = json.load(res)
     if reply.get('errors') or not (reply.get('data') or {}).get('user'):
