@@ -63,9 +63,7 @@ def blossom(c, cx, cy, R, turn=0.0, squash=1.0, lean=0.0, shade=False):
 
 
 BUD = ['..KK.', '.KkPK', '.kPpP', '.kPpP', '.lkP.', '..l..']
-HALF = ['..PP..PP..', '.PwwPPwwP.', 'PwwwppwwwP', 'PwppPPppwk', '.kPPkkPPk.', '..lkKKkl..', '...lKKl...', '....ll....']
-# Petals close to the viewer.
-NEAR = [
+NEAR = [  # petals close to the viewer
     ['....pPP..', '..pwwpPk.', '.pwwppPkk', 'pwwpPPkkK', 'PwpPPkkK.', '.PPkkKK..', '..kKK....'],
     ['..PP...', '.pwpPP.', 'pwwpPPk', 'PwpPPkK', '.PPkkK.', '..kKK..'],
     ['....pP', '..pwpP', '.pwpPk', 'pwpPkK', 'PPPkK.', '.kKK..'],

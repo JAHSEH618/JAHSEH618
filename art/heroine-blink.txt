@@ -1,16 +1,18 @@
-@ 42 104
-........ccccccccccccc
-.....ccccccccccccccccccc
-...cccccdddddddddddccccccc
-..ccccddcccccccccccdddccccc..............................ccccccccccccc
-.bbbbdbbbbbbbbbbbbbbbbddbbb...........................ccccccccccccccccccc
-.bbbbbbbbbbbbbbbbbbbbbbbbbb.........................cccccccdddddddddddccccc
-.bbbbbbbbbbbbbbbbbbbbbbbbbb........................cccccdddcccccccccccddcccc
-.bbbbbbbbbbbbbbbbbbbbbbbbb0........................bbbddbbbbbbbbbbbbbbbbdbbbb
-0b00bbbbbbbbbbbbbbbbbbbbbb0........................bbbbbbbbbbbbbbbbbbbbbbbbbb
-.0000bbbbbbbbbbbbbbbbbbbb0.........................bbbbbbbbbbbbbbbbbbbbbbbbbb
-..bb00bbbbbbbbbbbbbbbb000..........................0bbbbbbbbbbbbbbbbbbbbbbbbb
-.0000000bbbbbbbbbbbbb000...........................0bbbbbbbbbbbbbbbbbbbbbb00b0
+@ 42 102
+.........bbccc
+.......bbbbbccccccbbbb
+.......bbbbbbccccccbbbb
+.....ccbbbbbbbbccccbbbbb...................................c...cc
+...bbbccdddddddddddbbbbbbbc.............................bbbc...ccbbbc
+..bbbbddbbbbbbbbbbbdddbbbbb............................bbbbbc.cccbbbbccc
+..bbbdbbbbbbbbbbbbbbbbddbbb...........................bbbbbbc.ccbbbbbbccbb
+.ccbbbbbbbbbbbbbbbbbbbbbbbb.........................bbbbbbbdddddddddddbcbbc
+.ccbbbbbbbbbbbbbbbbbbbbbbbb........................cbbbbdddbbccbbbbbbbddbbb
+.bcbbbbbbbbbbbbbbbbbbbbbbb0........................bbbddbbbbbbcbbbbbbbbbdbbc
+0b00bbbbbbbbbbbbbbbbbbbbbb0........................bbbbbbbbbbbbbbbbbbbbbbbbc
+.0000bbbbbbbbbbbbbbbbbbbb0.........................bbbbbbbbbbbbbbbbbbbbbbbbb
+..bb00bbbbbbbbbbbbbbbb000..........................0bbbbbbbbbbbbbbbbbbbbbbbb
+.0000000bbbbbbbbbbbbb000...........................0bbbbbbbbbbbbbbbbbbbbbb00c
 ....bb0b00bbbbbbbbb000bb............................0bbbbbbbbbbbbbbbbbbbb0000
 .....bb00000000000000bb..............................000bbbbbbbbbbbbbbbb00bb
 ......bbbb000000000bbb................................000bbbbbbbbbbbbb0000000
@@ -18,5 +20,5 @@
 .........bbbbbbbbbbb...................................bb00000000000000bb
 ...........bbbbbbbb.....................................bbb000000000bbbb
 .........................................................bbbbbbbbbbbbbb
-..........................................................bbbbbbbbbbb
+.............b............................................bbbbbbbbbbb
 ...........................................................bbbbbbbb

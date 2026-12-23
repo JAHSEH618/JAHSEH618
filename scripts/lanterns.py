@@ -1,12 +1,9 @@
-"""The stack: a string of festival lanterns, each with one tool as its crest."""
+"""The stack: a round paper lantern for each tool, its mark painted on the front."""
 import math
 
-from lettering import pixels, width
-from pixel import Art, dither, ellipse
+from pixel import BAYER
 
-W, H = 207, 84
-
-# 15x15 crests: '#' ink, '+' second ink, everything else is lantern paper.
+# 15x15 marks: '#' first ink, '+' second ink, everything else is paper.
 CRESTS = {
     'Python': [
         '....#####......', '...#.#####.....', '...#######.....', '.......###.....', '.#########.+++.',
@@ -42,80 +39,60 @@ CRESTS = {
         '.......+++++...', '........+++++..', '.........+++++.', '..........++++.', '...............'],
 }
 
-TOOLS = [['Python', 'TypeScript', 'FastAPI', 'LangGraph'], ['MLX', 'PyTorch', 'Postgres', 'Flutter']]
-AT = (25, 77, 129, 180)
-# paper, lit side, shaded side, rib, crest ink, second ink
-CREAM = ('Y', 'w', 'Z', 'Z', '1', 'r')
-RED = ('r', 'u', 'q', 'q', 'w', 'Z')
+# the marks keep the colours they are known by
+INKS = {'Python': ('#3a72b0', '#f0b429'), 'TypeScript': ('#2f74c8', '#2f74c8'), 'FastAPI': ('#0f9484', '#0f9484'), 'LangGraph': ('#2b5f59', '#2b5f59'),
+        'MLX': ('#2a2850', '#2a2850'), 'PyTorch': ('#e4502c', '#e4502c'), 'Postgres': ('#34679c', '#34679c'), 'Flutter': ('#3fa9e8', '#1b62a8')}
 
 
-def lantern(c, cx, y, crest, kind):
-    """Chochin: a ribbed paper barrel between two lacquered caps."""
-    body, lit, shade, rib, ink, second = kind
-    h, half = 37, 17
-    m = {}
-    for j in range(h):
-        t = abs(2 * (j + .5) / h - 1)
-        m[j] = min(half - .6, half * (1 - t ** 3.2 * .42))
-    for j, r in m.items():
-        for x in range(math.ceil(cx - r), math.floor(cx + r) + 1):
-            u = (x - cx) / half
-            bow = j + 1.6 * u * u                      # ribs curve with the paper
-            ch = body
-            if u > .62 or (u > .45 and dither(x, j) < .5):
-                ch = shade
-            elif -.86 < u < -.62 and 4 < j < h - 6:
-                ch = lit
-            if int(bow + .5) % 5 == 4:
-                ch = rib if ch != shade or kind is CREAM else 's'
-            if abs(x - cx) > r - 1:
-                ch = 'o' if kind is CREAM else 's'
-            c.fill({(x, y + j)}, ch)
-    mark = CRESTS[crest]
-    for j, row in enumerate(mark):
-        for i, k in enumerate(row):
-            if k != '.':
-                c.fill({(cx - 7 + i, y + 11 + j)}, ink if k == '#' else second)
-            elif 0 < i < 14 and int(j + 11.5) % 5 == 4:  # no rib through the holes
-                c.fill({(cx - 7 + i, y + 11 + j)}, body)
-    for yy, w in ((y - 3, 17), (y - 2, 21), (y - 1, 21), (y + h, 21), (y + h + 1, 21), (y + h + 2, 17)):
-        c.rect(cx - w // 2, yy, w, 1, 'j')
-    c.rect(cx - 9, y - 2, 19, 1, 'i')
-    c.rect(cx - 9, y + h, 19, 1, 'i')
-    c.rect(cx - 1, y - 6, 1, 3, 'j')
-    c.rect(cx + 1, y - 6, 1, 3, 'j')
-    c.rect(cx, y - 7, 1, 1, 'j')
-    c.rect(cx, y + h + 3, 1, 2, 'o')                    # tassel
-    c.rect(cx - 1, y + h + 5, 3, 4, 'r' if kind is CREAM else 'o')
-    c.rect(cx - 1, y + h + 5, 1, 4, 'q' if kind is CREAM else 'O')
+W, H, BODY = 25, 39, 25                   # the whole lantern, and the rows of paper in it
+PAPER = (['#ffffff', '#fff8ec', '#f8ebe4', '#e9d9e2', '#d3c1dc'], ['#fffbe4', '#fff0bf', '#ffdd92', '#ffc069', '#f29a4e'])
+LINE = ('#a48fbe', '#a85a3e')
+CAP = (('#6d69a4', '#34315f', '#1f1d42'), ('#b0808a', '#5b4a7a', '#372c56'))
+TASSEL = (('#e0344f', '#b31f42'), ('#c02c4e', '#7c1c40'))
 
 
-FLOWER = ['...PP....', '..PwwP...', 'PPPwpPPP.', 'PwwpkpwwP', 'PwpkokpwP', '.PPpkpPPk', '..PwPwpk.', '.PwpKPpk.', '.kPk.kkk.']
+def lantern(tool, night):
+    """One lantern as pixels, W by H: ring, cap, paper on its hoops, foot and tassel."""
+    c, mid, top, mark = {}, W // 2, 5, CRESTS[tool]
+    inks = dict(zip('#+', INKS[tool]))
+    dim = lambda h, k: '#%02x%02x%02x' % tuple(int(int(h[i:i + 2], 16) * k) for i in (1, 3, 5))
 
-
-def sag(x):
-    return 4 + 9 * (1 - ((x - W / 2) / (W / 2)) ** 2)
-
-
-def halo(c, cx, cy, r):
-    for x, y in ellipse(cx, cy, r):
-        d = math.hypot(x - cx, y - cy) / r
-        if (x, y) not in c and dither(x, y) < (1 - d) * 5:
-            c.fill({(x, y)}, '+' if dither(x, y) < (.86 - d) * 5 else '*')
-
-
-def compose(k):
-    c = Art(W, H)
-    for i, cx in enumerate(AT):
-        halo(c, cx, int(sag(cx)) + 26, 31)
-    c.fill({(x, int(round(sag(x)))) for x in range(W)}, 'i')
-    c.fill({(x, int(round(sag(x))) + 1) for x in range(W)}, 'j')
-    for a, b in zip((-26,) + AT, AT + (232,)):       # a flower tied on between each pair
-        x = (a + b) // 2
-        c.sprite(x - 4, int(round(sag(x))) - 3, FLOWER)
-    for i, cx in enumerate(AT):
-        y = int(round(sag(cx))) + 8
-        name = TOOLS[k][i]
-        lantern(c, cx, y, name, (CREAM, RED)[(i + k) % 2])
-        c.fill(pixels(name, 'body', cx - width(name, 'body') // 2, 80), 'A')
+    def half(j):
+        """Half the width of row j of the paper; it is drawn in a little at every hoop."""
+        t = abs((j + .5) / BODY * 2 - 1)
+        return round(12.6 * (1 - t ** 3.1) ** .42 - (j % 4 == 3) * .5) if t < 1 else 0
+    for j in range(BODY):
+        n, t = max(7, half(j)), (j + .5) / BODY * 2 - 1
+        for x in range(-n, n + 1):
+            u = x / (n + .5)
+            k = math.hypot(u * .95, t * .8) ** 1.5 * 4.6 if night else (u * .62 + t * .4 + .42) * 2.6 + max(0, abs(u) - .72) * 3
+            k = max(0, min(4, int(k) + (j % 4 == 3)))
+            c[mid + x, top + j] = LINE[night] if abs(x) == n else PAPER[night][k]
+            i, m = x + 7, j - 5
+            if 0 <= i < 15 and 0 <= m < 15 and mark[m][i] != '.':
+                c[mid + x, top + j] = dim(inks[mark[m][i]], (.86 if night else 1) * (.9 if j % 4 == 3 else 1))
+    light, tone, dark = CAP[night]
+    for y, n in ((2, 5), (3, 7), (4, 7), (top + BODY, 7), (top + BODY + 1, 7), (top + BODY + 2, 5)):
+        for x in range(-n, n + 1):
+            c[mid + x, y] = light if y in (2, top + BODY) and x < n - 3 else dark if y in (4, top + BODY + 2) or x > n - 3 else tone
+    for x, y in ((0, 1), (-1, 0), (0, 0), (1, 0)):
+        c[mid + x, y] = tone
+    for k in range(6):
+        for x in (-1, 0, 1) if 1 < k else (0,):
+            c[mid + x, top + BODY + 3 + k] = TASSEL[night][int(x > 0 or k == 2)]
     return c
+
+
+def glow(cx, cy, r=21):
+    """Lamplight in the air, two tones deep."""
+    out = {}
+    for y in range(cy - r, cy + r + 1):
+        for x in range(cx - r, cx + r + 1):
+            k, t = math.hypot(x + .5 - cx, y + .5 - cy) / r, (BAYER[y % 8][x % 8] + .5) / 64
+            if k < 1:
+                level = (1 - k) * 2.4
+                if level > 1 and t < level - 1:
+                    out[x, y] = '#3a2a3c'
+                elif t < level:
+                    out[x, y] = '#231d2e'
+    return out

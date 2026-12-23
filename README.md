@@ -1,10 +1,10 @@
-<!-- Drawn by scripts/build.py; the flower bed is redrawn daily by .github/workflows/garden.yml.
+<!-- Drawn by scripts/build.py; the town is redrawn daily by .github/workflows/town.yml.
      Pictures in a row touch, so keep whitespace out from between their tags. -->
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg"><img
     src="./assets/hero-light.svg" width="828" align="top"
-    alt="JAHSEH. AI agents · local LLM inference · 0→1 products. A girl in a white beret, one finger to her lips, under a branch of cherry blossom."></picture>
+    alt="JAHSEH. AI agents · local LLM inference · 0→1 products. A girl in a white beret, one finger to her lips, on a hill above a seaside town in cherry blossom season."></picture>
 </p>
 
 <p align="center">
@@ -36,13 +36,13 @@
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/stack-1-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./assets/stack-1-light.svg"><img
     src="./assets/stack-1-light.svg" width="414" align="top"
-    alt="Stack: Python, TypeScript, FastAPI, LangGraph"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/stack-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./assets/stack-2-light.svg"><img
+    alt="Stack: TypeScript, Python, LangGraph, FastAPI"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/stack-2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./assets/stack-2-light.svg"><img
     src="./assets/stack-2-light.svg" width="414" align="top"
-    alt="MLX, PyTorch, Postgres, Flutter"></picture>
+    alt="PyTorch, MLX, Postgres, Flutter"></picture>
 </p>
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JAHSEH618/JAHSEH618/output/github-contribution-grid-snake-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/JAHSEH618/JAHSEH618/output/github-contribution-grid-snake.svg"><img
     src="https://raw.githubusercontent.com/JAHSEH618/JAHSEH618/output/github-contribution-grid-snake.svg" width="828" align="top"
-    alt="The last year of contributions as a flower bed, one plant for each day"></picture>
+    alt="The last year of contributions as a small town, one plot for each day, built higher on busier days"></picture>
 </p>

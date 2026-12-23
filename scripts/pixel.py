@@ -1,13 +1,9 @@
-"""A one-bit painter: shapes are rasterised to whole pixels, colours are single
-characters looked up in a day or night palette, and the result is written out
-as SVG outlines. Standard library only.
+"""Whole pixels: the palette, shapes cut into pixels, and the outline of a set of pixels
+as an SVG path. Standard library only.
 """
 import math
 
-# One art pixel is two CSS pixels at the README's native width.
-PX = 2
-
-# char: (day, night). Every drawing on the page uses these and nothing else.
+# char: (day, night). The heroine, the blossom and everyone in the rooms are typed with these.
 PALETTE = {
     # hair and ink
     '0': ('#0c0b28', '#0b0a24'), '1': ('#1e1e49', '#1f1e4b'), '2': ('#30316f', '#343478'),
@@ -29,23 +25,8 @@ PALETTE = {
     # blossom
     'p': ('#ffe4ec', '#ffdce8'), 'P': ('#ffb3c6', '#ffabc4'), 'k': ('#fa8bad', '#f283aa'),
     'K': ('#ea5287', '#df4d87'), 'l': ('#a5376f', '#9c3a78'),
-    # page lettering, sun and moon
-    'A': ('#1e1e49', '#f3edff'), 'B': ('#5d5484', '#b9aee0'), '&': ('#c02a62', '#ff9dbb'),
-    'D': ('#ffd9e3', '#5b55ad'), 'C': ('#ffe6ec', '#6f69c4'),
-    # wood, plaster, roof tiles
-    'E': ('#dba884', '#86607a'), 'F': ('#b87d62', '#65466a'), 'G': ('#7d4a4e', '#46345a'),
-    'H': ('#fff7f0', '#6d659c'), 'I': ('#f1e2e4', '#575087'), 'J': ('#d9c6d6', '#443e71'),
-    'Q': ('#8781b8', '#55508c'), 'R': ('#625d96', '#3e3a6c'), 'S': ('#433e72', '#2a274f'),
-    # glass is sky by day and lamplight by night; so are the painted signs
-    'T': ('#eef2ff', '#ffedbb'), 'U': ('#ced8f7', '#ffd384'), 'X': ('#9aa6dc', '#f0a162'),
-    'Y': ('#fff9ec', '#fff1d2'), 'Z': ('#f2dfc2', '#ffd896'),
-    # greenery, paving
-    'L': ('#93c79c', '#5a957f'), 'M': ('#4f8b79', '#356a69'),
-    '(': ('#efeaf7', '#2b2952'), ')': ('#d6cde7', '#3b386b'), '[': ('#b3a8d0', '#211f43'),
-    # flower bed: grass, blades, taller blades
-    '{': ('#e2f2dc', '#152530'), '}': ('#d6ebd1', '#192c36'), '|': ('#b4d9b3', '#26474a'),
-    # lamplight on the ground and in the air; None is left out of that theme
-    '=': ('#e6dff2', '#75585c'), '*': (None, '#2c2136'), '+': (None, '#46314a'),
+    # ginger fur and cardboard
+    'E': ('#dba884', '#86607a'), 'F': ('#b87d62', '#65466a'),
     # bark
     'n': ('#5f2b5b', '#6a3a74'), 'N': ('#3b1542', '#472457'), 'm': ('#8d5a6c', '#92668a'),
 }
@@ -90,10 +71,6 @@ def poly(pts, smooth=False):
     return m
 
 
-def rect(x, y, w, h):
-    return {(i, j) for j in range(y, y + h) for i in range(x, x + w)}
-
-
 def ellipse(cx, cy, rx, ry=None):
     ry = rx if ry is None else ry
     return {(x, y) for y in range(math.floor(cy - ry), math.ceil(cy + ry) + 1)
@@ -122,20 +99,15 @@ def stroke(pts, smooth=True):
     return cells
 
 
-def grow(m, n=1, diag=False):
-    steps = [(1, 0), (-1, 0), (0, 1), (0, -1)] + ([(1, 1), (-1, 1), (1, -1), (-1, -1)] if diag else [])
+def grow(m, n=1):
     for _ in range(n):
-        m = m | {(x + dx, y + dy) for x, y in m for dx, dy in steps}
+        m = m | {(x + dx, y + dy) for x, y in m for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))}
     return m
 
 
 def edge(m, steps=((1, 0), (-1, 0), (0, 1), (0, -1))):
     """Pixels of m that touch the outside."""
     return {(x, y) for x, y in m if any((x + dx, y + dy) not in m for dx, dy in steps)}
-
-
-def move(m, dx, dy):
-    return {(x + dx, y + dy) for x, y in m}
 
 
 BAYER = [[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26], [12, 44, 4, 36, 14, 46, 6, 38],
@@ -171,92 +143,27 @@ class Rng:
         return seq[self.next() % len(seq)]
 
 
-# ── canvas ───────────────────────────────────────────────────────────────────
 class Art:
     """A sparse grid of palette characters."""
 
     def __init__(self, w, h):
         self.w, self.h, self.g = w, h, {}
-        self.actors, self.petals = [], []         # see svg.py
-
-    def __contains__(self, p):
-        return p in self.g
 
     def fill(self, m, ch, within=None):
-        """Paint a mask. `within` limits it to another mask; ch None erases."""
+        """Paint a set of pixels. `within` limits it to another set."""
         for p in m:
-            if within is None or p in within:
-                if ch is None:
-                    self.g.pop(p, None)
-                elif 0 <= p[0] < self.w and 0 <= p[1] < self.h:
-                    self.g[p] = ch
-        return m
+            if (within is None or p in within) and 0 <= p[0] < self.w and 0 <= p[1] < self.h:
+                self.g[p] = ch
 
-    def rect(self, x, y, w, h, ch, within=None):
-        return self.fill(rect(x, y, w, h), ch, within)
+    def line(self, pts, ch):
+        self.fill(stroke(pts), ch)
 
-    def poly(self, pts, ch, smooth=False, within=None):
-        return self.fill(poly(pts, smooth), ch, within)
-
-    def line(self, pts, ch, smooth=True, within=None):
-        return self.fill(stroke(pts, smooth), ch, within)
-
-    def sprite(self, x, y, rows, swap=None, flip=False):
-        """Rows of characters; '.' and ' ' are transparent, '~' erases."""
+    def sprite(self, x, y, rows):
+        """Rows of characters; '.' is transparent."""
         for j, row in enumerate(rows):
-            for i, ch in enumerate(reversed(row) if flip else row):
-                if ch in '. ':
-                    continue
-                ch = (swap or {}).get(ch, ch)
-                self.fill({(x + i, y + j)}, None if ch == '~' else ch)
-
-    def paste(self, other, dx=0, dy=0, swap=None):
-        for (x, y), ch in other.g.items():
-            self.fill({(x + dx, y + dy)}, (swap or {}).get(ch, ch))
-
-    def mask(self, chars=None):
-        return {p for p, ch in self.g.items() if chars is None or ch in chars}
-
-    def act(self, draw, cues, delay=0):
-        """Add an animated part. `draw(art, frame)` paints one frame and `cues`
-        lists (frame, seconds). Frame 0 is what shows when nothing may move."""
-        frames = []
-        for f in range(max(f for f, _ in cues) + 1):
-            art = Art(self.w, self.h)
-            draw(art, f)
-            frames.append(art)
-        self.actors.append((frames, cues, delay))
-
-    def petal(self, rows, x, y, seconds, delay):
-        """Let a petal fall from (x, y)."""
-        art = Art(12, 12)
-        art.sprite(0, 0, rows)
-        self.petals.append((art, x, y, seconds, delay))
-
-    def crop(self, x, y, w, h):
-        c = Art(w, h)
-        c.paste(self, -x, -y)
-        c.actors = [([f.crop(x, y, w, h) for f in frames], cues, delay) for frames, cues, delay in self.actors]
-        c.petals = [(art, px - x, py - y, s, d) for art, px, py, s, d in self.petals]
-        return c
-
-    def still(self, frame=0):
-        """The picture with every actor in one of its frames."""
-        c = Art(self.w, self.h)
-        c.paste(self)
-        for frames, _, _ in self.actors:
-            c.paste(frames[min(frame, len(frames) - 1)])
-        return c
-
-    # ── output ──
-    def paths(self, night):
-        """One outline <path> per colour."""
-        by = {}
-        for p, ch in self.g.items():
-            c = colour(ch, night)
-            if c:
-                by.setdefault(c, set()).add(p)
-        return ''.join('<path fill="%s" d="%s"/>' % (c, outline(m)) for c, m in sorted(by.items()))
+            for i, ch in enumerate(row):
+                if ch != '.':
+                    self.fill({(x + i, y + j)}, ch)
 
 
 def outline(m):

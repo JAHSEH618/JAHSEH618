@@ -1,6 +1,6 @@
-name: Contribution garden
+name: Contribution town
 
-# Every push draws the flower bed, so a change is tried on its own branch first.
+# Every push draws the town, so a change is tried on its own branch first.
 # Only master publishes it.
 on:
   schedule:
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 jobs:
-  grow:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -20,9 +20,9 @@ jobs:
 
       # The file names are the ones the contribution snake used to have. Keeping them means
       # the README always points at a picture that exists, even before the first run.
-      - name: Draw the flower bed
+      - name: Draw the town
         run: >
-          python3 scripts/garden.py "$GITHUB_REPOSITORY_OWNER"
+          python3 scripts/town.py "$GITHUB_REPOSITORY_OWNER"
           dist/github-contribution-grid-snake.svg
           dist/github-contribution-grid-snake-dark.svg
         env:

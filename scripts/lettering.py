@@ -9,10 +9,6 @@ with open(os.path.join(ART, 'glyphs.json'), encoding='utf-8') as fh:
     FONTS = json.load(fh)
 
 
-def cap(font):
-    return FONTS[font]['cap']
-
-
 def advance(ch, font):
     return FONTS[font]['glyphs'][ch][0]
 
@@ -30,27 +26,3 @@ def pixels(s, font, x, y):
         x += g[0]
     return out
 
-
-def width(s, font):
-    return max((p[0] for p in pixels(s, font, 0, 0)), default=-1) + 1
-
-
-def line(c, s, font, x, y, ch, align='centre', dot='&'):
-    """Draw one line with baseline y; its separators and arrows are picked out."""
-    if align == 'centre':
-        x -= width(s, font) // 2
-    for part in s.replace('·', '|·|').replace('→', '|→|').split('|'):
-        c.fill(pixels(part, font, x, y), dot if part in ('·', '→') else ch)
-        x += sum(advance(k, font) for k in part)
-
-
-def wrap(s, font, room):
-    """Break `s` into lines no wider than `room` pixels."""
-    lines = ['']
-    for word in s.split(' '):
-        trial = (lines[-1] + ' ' + word).strip()
-        if lines[-1] and width(trial, font) > room:
-            lines.append(word)
-        else:
-            lines[-1] = trial
-    return lines
