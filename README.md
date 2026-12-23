@@ -2,77 +2,33 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg">
-    <img alt="JAHSEH. AI agents, local LLM inference, 0→1 products." src="./assets/hero-light.svg" width="828">
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.937560df.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.fd075c2f.svg">
+    <img alt="JAHSEH: AI agents, local LLM inference, 0→1 products." src="./assets/hero-light.fd075c2f.svg" width="828">
   </picture>
-</p>
-
-<p align="center">
-  <a href="https://x.com/JahsehLiu"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/btn-x-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/btn-x-light.svg">
-    <img alt="@JahsehLiu on X" src="./assets/btn-x-light.svg">
-  </picture></a>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/h-projects-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/h-projects-light.svg">
-    <img alt="Projects" src="./assets/h-projects-light.svg" width="828">
-  </picture>
-</p>
-
-<p align="center">
-  <a href="https://github.com/JAHSEH618"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/card-clappaw-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/card-clappaw-light.svg">
-    <img alt="ClapPaw (private, in development): pet AI agent with 3-tier memory, deterministic tools, medical guardrails and an eval loop." src="./assets/card-clappaw-light.svg" width="411">
-  </picture></a>
-  <a href="https://x.com/JahsehLiu"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/card-shopify-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/card-shopify-light.svg">
-    <img alt="Shopify apps: Discoverly, MaxProof, ShipLedger and StockSteer." src="./assets/card-shopify-light.svg" width="411">
-  </picture></a>
   <br>
-  <a href="https://github.com/JAHSEH618?tab=repositories"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/card-more-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/card-more-light.svg">
-    <img alt="More repos: meeting (local diarization + RAG), bid (LangGraph proposal agent), markdown2html (WeChat layout tool)." src="./assets/card-more-light.svg" width="828">
-  </picture></a>
+  <a href="https://x.com/JahsehLiu"><img alt="Follow @JahsehLiu on X" src="./assets/choice-x.8898aeb9.svg" width="828"></a>
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/h-stack-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/h-stack-light.svg">
-    <img alt="Stack" src="./assets/h-stack-light.svg" width="828">
-  </picture>
+  <img alt="Projects" src="./assets/h-projects.620636ae.svg" width="828">
+  <br>
+  <a href="https://github.com/JAHSEH618"><img alt="ClapPaw (private, in development): pet AI agent with 3-tier memory, deterministic tools, medical guardrails and an eval loop. FastAPI, Postgres, Flutter." src="./assets/project-clappaw.2d207f32.svg" width="828"></a>
+  <br>
+  <a href="https://x.com/JahsehLiu"><img alt="Shopify apps: Discoverly, MaxProof, ShipLedger and StockSteer. GEO, shoppable video, 3PL, inventory." src="./assets/project-shopify.24afcf9c.svg" width="828"></a>
+  <br>
+  <a href="https://github.com/JAHSEH618?tab=repositories"><img alt="More repos: meeting (local diarization + RAG), bid (LangGraph proposal agent), markdown2html (WeChat layout tool). All repositories." src="./assets/project-more.ed25963c.svg" width="828"></a>
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-1-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/stack-1-light.svg">
-    <img alt="Python, TypeScript, LangGraph, FastAPI" src="./assets/stack-1-light.svg" width="411">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-2-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/stack-2-light.svg">
-    <img alt="MLX, PyTorch, Postgres, Flutter" src="./assets/stack-2-light.svg" width="411">
-  </picture>
+  <img alt="Stack" src="./assets/h-stack.b7dc65f5.svg" width="828">
+  <br>
+  <img alt="Python, TypeScript, LangGraph, FastAPI, MLX, PyTorch, Postgres, Flutter" src="./assets/stack.cc3cc4ec.svg" width="828">
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/h-contributions-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/h-contributions-light.svg">
-    <img alt="Contributions" src="./assets/h-contributions-light.svg" width="828">
-  </picture>
-</p>
-
-<p align="center">
+  <img alt="Contributions" src="./assets/h-contributions.057cb185.svg" width="828">
+  <br>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JAHSEH618/JAHSEH618/output/github-contribution-grid-snake-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/JAHSEH618/JAHSEH618/output/github-contribution-grid-snake.svg">

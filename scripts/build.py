@@ -1,20 +1,31 @@
 #!/usr/bin/env python3
 """Pixel-art generator for the profile README.
 
-Every SVG in assets/ is drawn here on a small integer grid and written out as
-plain <path> rectangles, so nothing depends on fonts or external resources.
-Edit the text / sprites below and run:
+Every SVG in assets/ is drawn here on an integer grid and written out as plain
+<path> rectangles, so nothing depends on fonts or external resources. One art
+pixel is 2 CSS px at the README's native width.
 
     python3 scripts/build.py
 
-Standard library only. One art pixel is 3 CSS px at the README's native width.
+Each file name carries a hash of its contents, and README.md is re-pointed at
+the new names, so a change is never hidden behind a cached copy of the old
+image. Standard library only.
 """
+import hashlib
 import json
+import math
 import os
+import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(os.path.dirname(HERE), 'assets')
-PX = 3
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, 'assets')
+PX = 2
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+import heroine  # noqa: E402  (the character sprite lives in its own module)
 
 # Sweetie 16 (GrafxKid) plus three sakura pinks: q, h, i.
 PAL = {
@@ -25,12 +36,16 @@ PAL = {
     'q': '#e8769a', 'h': '#f7b0c5', 'i': '#fde3ea',
 }
 
-UI = {
-    'dark': dict(bg='k', edge='d', shadow='m', ink='w', body='s', dim='d',
-                 accent='a', rule='m', slot='d'),
-    'light': dict(bg='w', edge='k', shadow='s', ink='k', body='m', dim='d',
-                  accent='b', rule='s', slot='k'),
-}
+# One window skin for the whole page, in both themes: the game brings its own light.
+WIN, WIN_LIT = '#1b2150', '#2b3478'      # window fill, and its lighter band
+EDGE, RIM = '#f4f1ea', '#090b1c'         # white inner border, dark outer rim
+INK, SUB, DIM = '#f6f6fb', '#c3cbf2', '#98a2e2'   # text on a window: main, secondary, quiet
+PLATE, PLATE_INK = '#f4f1ea', '#1b2150'  # inverted plate: names, headings, the selected choice
+CUE = '#f6d27a'                          # lamp yellow: cursor and advance mark
+RULE = '#37428f'
+
+TITLE, BODY, LOGO = 'jersey15', 'departure', 'jersey25'
+LEAD = 12  # line pitch of body text
 
 
 # ── fonts ────────────────────────────────────────────────────────────────────
@@ -46,15 +61,6 @@ def _load_fonts():
 
 
 FONTS = _load_fonts()
-
-
-def add_glyph(font, ch, rows):
-    bits = [[1 if v == '#' else 0 for v in r] for r in rows]
-    FONTS[font]['g'][ch] = (len(rows[0]) + 1, 0, bits)
-
-
-# Arrows are not in Tiny5's Latin set; draw one to match.
-add_glyph('tiny5', '→', ['....', '....', '..#.', '####', '..#.', '....', '....'])
 
 
 def glyphs(s, font):
@@ -125,6 +131,9 @@ class Canvas:
         self.pts(text_pts(s, font, x, y), c)
         return x + text_w(s, font)
 
+    def text_right(self, s, font, right, y, c):
+        return self.text(s, font, right - text_w(s, font) + 1, y, c)
+
     def sprite(self, x, y, rows, cmap=None):
         for j, row in enumerate(rows):
             for i, ch in enumerate(row):
@@ -132,17 +141,9 @@ class Canvas:
                     continue
                 self.px(x + i, y + j, (cmap or {}).get(ch, ch))
 
-    def box(self, x, y, w, h, edge, fill=None, notch=True):
-        """1px framed box with the corner pixels knocked out."""
-        if fill:
-            self.rect(x + 1, y + 1, w - 2, h - 2, fill)
-        self.rect(x, y, w, 1, edge)
-        self.rect(x, y + h - 1, w, 1, edge)
-        self.rect(x, y, 1, h, edge)
-        self.rect(x + w - 1, y, 1, h, edge)
-        if notch:
-            for cx, cy in ((x, y), (x + w - 1, y), (x, y + h - 1), (x + w - 1, y + h - 1)):
-                self.clear(cx, cy)
+    def dots(self, x0, x1, y, c, step=2):
+        for x in range(x0, x1 + 1, step):
+            self.px(x, y, c)
 
     def paths(self):
         """Merge pixels into rectangles, one <path> per colour."""
@@ -193,11 +194,14 @@ class Canvas:
 
 
 # Stepped animations only: things blink, hop and drift a whole pixel at a time.
+# Every one of them rests in its finished state, so with motion turned off the
+# picture is simply complete and still.
 ANIM = {
     'b': '@keyframes b{50%{opacity:0}}.b{animation:b 2s steps(1) infinite}',
-    'u': '@keyframes u{50%{transform:translateY(-1px)}}.u{animation:u 1.2s steps(1) infinite}',
-    's': '@keyframes s{to{transform:translateX(300px)}}.s{animation:s 120s steps(300) infinite}',
-    'f': '@keyframes f{to{transform:translate(48px,96px)}}.f{animation:f 12s steps(48) infinite}',
+    'n': '@keyframes n{50%{transform:translateX(2px)}}.n{animation:n .9s steps(1) infinite}',
+    'f': '@keyframes f{to{transform:translate(90px,230px)}}.f{animation:f 14s steps(115) infinite}',
+    'r': '@keyframes r{from{opacity:0}}.r{animation:r .02s linear both}',
+    'e': '@keyframes e{0%,94%{opacity:0}95%,100%{opacity:1}}.e{opacity:0;animation:e 5.2s steps(1) infinite}',
 }
 
 
@@ -205,24 +209,50 @@ def esc(s):
     return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
+WRITTEN = {}  # logical name -> hashed file name
+
+
 def write(name, canvas, title, desc='', layers=()):
-    """layers: (animation class, inline style, Canvas) drawn above the base."""
+    """layers: (animation class or '', inline style, Canvas), drawn in order above the base."""
+    used = sorted({cls for cls, _, _ in layers if cls})
     style = ''
-    if layers:
+    if used:
         style = '<style>%s@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>' % (
-            ''.join(ANIM[k] for k in sorted({cls for cls, _, _ in layers})))
+            ''.join(ANIM[k] for k in used))
     body = canvas.svg()
     for cls, inline, layer in layers:
-        body += '<g class="%s"%s>%s</g>' % (
-            cls, ' style="%s"' % inline if inline else '', layer.paths())
+        body += '<g%s%s>%s</g>' % (
+            ' class="%s"' % cls if cls else '', ' style="%s"' % inline if inline else '', layer.paths())
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" '
            'viewBox="0 0 %d %d" shape-rendering="crispEdges" role="img" '
            'aria-labelledby="t%s"><title id="t">%s</title>%s%s%s</svg>\n') % (
         canvas.w * PX, canvas.h * PX, canvas.w, canvas.h,
         ' d' if desc else '', esc(title),
         '<desc id="d">%s</desc>' % esc(desc) if desc else '', style, body)
-    with open(os.path.join(OUT, name), 'w', encoding='utf-8') as fh:
+    fname = '%s.%s.svg' % (name, hashlib.sha1(svg.encode('utf-8')).hexdigest()[:8])
+    WRITTEN[name] = fname
+    with open(os.path.join(OUT, fname), 'w', encoding='utf-8') as fh:
         fh.write(svg)
+
+
+def relink():
+    """Point README.md at the files just written."""
+    path = os.path.join(ROOT, 'README.md')
+    with open(path, encoding='utf-8') as fh:
+        text = fh.read()
+    seen = set()
+
+    def swap(m):
+        if m.group(1) not in WRITTEN:
+            raise SystemExit('README.md refers to %s, which this script does not draw' % m.group(0))
+        seen.add(m.group(1))
+        return './assets/' + WRITTEN[m.group(1)]
+
+    text = re.sub(r'\./assets/([a-z0-9-]+)(?:\.[0-9a-f]{8})?\.svg', swap, text)
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write(text)
+    for name in sorted(set(WRITTEN) - seen):
+        print('note: %s is drawn but README.md does not use it' % name)
 
 
 class Rng:
@@ -259,19 +289,17 @@ def disc(cx, cy, r):
 
 
 # ── sakura ───────────────────────────────────────────────────────────────────
-BLOSSOM = [  # section marker
-    '....h....',
-    '...hhh...',
-    '.hhqqqhh.',
-    'hhqqrqqhh',
-    '.hqrrrqh.',
-    '..qqrqq..',
-    '.hhq.qhh.',
-    '..hh.hh..',
+BLOSSOM = [  # marks a section
+    '....hh.....',
+    '...hhhh....',
+    '.hhhqqhhhh.',
+    'hhhqqrqqhhh',
+    'hhqqrrrqqhh',
+    '.hhqqrqqhh.',
+    '..hqq.qqh..',
+    '.hhhh.hhhh.',
+    '.hhh...hhh.',
 ]
-# Pale petals vanish on a white card, so light mode puts the darker pink on the rim.
-PINK = {'dark': {'h': 'h', 'q': 'q', 'r': 'r'}, 'light': {'h': 'q', 'q': 'h', 'r': 'r'}}
-
 
 def branch(c, pts, w0, w1, col):
     """Polyline brush that tapers from w0 to w1."""
@@ -306,405 +334,302 @@ def puffs(c, clusters, rng):
         for _ in range(rx):  # loose petals around the bough
             c.px(cx + rng.range(-rx - 2, rx + 2), cy + rng.range(-ry - 1, ry + 3), rng.pick(['h', 'q']))
 
+# ── the window skin ──────────────────────────────────────────────────────────
+def window(c, x, y, w, h, fill=WIN, edge=EDGE):
+    """Dark rim, white border, flat fill; the four corner pixels are cut."""
+    c.rect(x, y, w, h, RIM)
+    c.rect(x + 1, y + 1, w - 2, h - 2, edge)
+    c.rect(x + 2, y + 2, w - 4, h - 4, fill)
+    for cx, cy in ((x, y), (x + w - 1, y), (x, y + h - 1), (x + w - 1, y + h - 1)):
+        c.clear(cx, cy)
+    for cx, cy in ((x + 1, y + 1), (x + w - 2, y + 1), (x + 1, y + h - 2), (x + w - 2, y + h - 2)):
+        c.px(cx, cy, RIM)
 
-# ── hero ─────────────────────────────────────────────────────────────────────
+
+def plate(c, x, y, w, h):
+    """The inverted plate: white, with a dark rim."""
+    window(c, x, y, w, h, PLATE, PLATE)
+
+
+CURSOR = ['#....', '##...', '###..', '####.', '#####', '####.', '###..', '##...', '#....']
+ADVANCE = ['#######', '.#####.', '..###..', '...#...']
+HOLLOW = ['#....', '#.#..', '#..#.', '#...#', '#..#.', '#.#..', '#....']
+ARROW = ['......##...', '.......##..', '###########', '###########', '.......##..', '......##...']
+
+
+# ── hero: the game screen ────────────────────────────────────────────────────
 NAME = 'JAHSEH'
-ROLE = 'AI agents · local LLM inference · 0→1 products'
+LINE = 'AI agents · local LLM inference · 0→1 products'
 
 SCENE = {
     'dark': dict(
-        sky=[('k', 0), ('n', 56), ('b', 71)], frame='m', orb='w', orb_shade='s',
-        far='m', far_win='d', near='k', win=['y', 'y', 'y', 'o'], win_p=0.42,
-        bark='m', water='k', ripple='n', glint='b', quay='m',
-        name='w', name_side='a', name_drop='b', outline=None, role='s',
-        boat=dict(H='d', C='s', Y='y'),
-    ),
+        sky=[('#0c0e24', 0), ('#141940', 34), ('#212a68', 68), ('#35408e', 100), ('#5559aa', 128)],
+        star=['#7f8bd0', '#7f8bd0', '#aab4ea', '#f2f2f7'], orb='#f5efd6', orb_shade='#d8cfb2', halo='#35408e',
+        hill='#262c6b', town='#171b45', town_win=['#f6d27a', '#f6d27a', '#e9935c'], win_p=0.16,
+        near='#0b0d22', road='#161a3e', rail=('#c9cfea', '#8d97c9', '#4a5391'), bark='#2a1a30', lamp=True),
     'light': dict(
-        sky=[('a', 0), ('c', 56), ('w', 72)], frame='k', orb='y', orb_shade='w',
-        far='s', far_win='w', near='m', win=['c', 'c', 'w', 'y'], win_p=0.5,
-        bark='k', water='b', ripple='a', glint='w', quay='k',
-        name='w', name_side='b', name_drop='n', outline='k', role='k',
-        boat=dict(H='w', C='w', Y='r'),
-    ),
+        sky=[('#3b86de', 0), ('#5ba2ec', 34), ('#85c0f4', 68), ('#b3dbf9', 100), ('#e2f2fd', 128)],
+        star=None, orb=None, orb_shade=None, halo=None,
+        hill='#9cc1e4', town='#b9d3ec', town_win=['#eef6fd'], win_p=0.22,
+        near='#587fae', road='#8a9bb8', rail=('#ffffff', '#d2deef', '#8aa3c6'), bark='#4a2f35', lamp=False),
 }
 
-CAT = [  # sits on the quay; the tail tip is animated separately
-    '.....w.w',
-    '.....www',
-    '.....wkw',
-    '....www.',
-    '...wwww.',
-    'w.wwwww.',
-    'w.wwwww.',
-    '.wwwwww.',
+CAT = [  # sits on the rail and watches the town
+    '........w..w',
+    '........wwww',
+    '........wwkw',
+    '..wwwwwwwww.',
+    '.wwwwwwwww..',
+    'w.wwwwwwww..',
+    'ww.ww..www..',
 ]
+CLOUD = ['......wwwwww..........', '...wwwwwwwwwww...ww...', '.wwwwwwwwwwwwwwwwwwww.', 'wwwwwwwwwwwwwwwwwwwwww',
+         '.sssswwwwwwwwwwwssss..']
+GIRL_X, GIRL_FOOT = 318, 166  # centre of her sprite, and the row it runs down to
 
 
 def hero(theme):
     S = SCENE[theme]
     night = theme == 'dark'
-    W, H, GROUND = 276, 88, 78
+    W, H, HORIZON = 414, 206, 126
     c = Canvas(W, H)
     layers = []
     rng = Rng(618)
 
     # sky: flat bands joined by ordered dithering
     bands = S['sky']
-    for y in range(GROUND):
+    for y in range(H):
         for x in range(W):
             col = bands[0][0]
-            for (_, _), (cb, yb) in zip(bands, bands[1:]):
-                t = (y - (yb - 5)) / 10.0
+            for cb, yb in bands[1:]:
+                t = (y - (yb - 9)) / 18.0
                 if t >= 1 or (t > 0 and dither(x, y) < t):
                     col = cb
             c.px(x, y, col)
 
-    name_w, role_w = text_w(NAME, 'jersey25'), text_w(ROLE, 'tiny5')
-    nx, ny = (W - name_w) // 2, 11
-    rx, ry = (W - role_w) // 2, ny + 34
-
-    def quiet(x, y):
-        return (nx - 5 <= x <= nx + name_w + 6 and ny - 4 <= y <= ny + 30) or (
-            rx - 4 <= x <= rx + role_w + 4 and ry - 4 <= y <= ry + 9)
-
-    ox, oy = 236, 15
+    ox, oy = 122, 50
     if night:
-        for _ in range(110):
-            x, y = rng.range(2, W - 3), rng.range(2, 50)
-            if not quiet(x, y):
-                c.px(x, y, rng.pick(['d', 'd', 's', 's', 'w']))
+        for _ in range(150):
+            x, y = rng.range(2, W - 3), rng.range(2, 104)
+            if (x - ox) ** 2 + (y - oy) ** 2 > 34 ** 2:
+                c.px(x, y, rng.pick(S['star']))
         for i in range(6):
-            x, y = rng.range(70, W - 8), rng.range(4, 40)
-            if quiet(x, y) or quiet(x + 2, y) or quiet(x - 2, y):
-                continue
-            c.px(x, y, 'w')
+            x, y = rng.range(150, 260), rng.range(8, 78)
+            c.px(x, y, '#f2f2f7')
             twinkle = Canvas(W, H)
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                twinkle.px(x + dx, y + dy, 's')
-            layers.append(('b', 'animation-duration:%.1fs;animation-delay:-%.1fs' % (
-                2.4 + i * 0.7, i * 0.9), twinkle))
-        c.pts(disc(ox, oy, 7), S['orb'])
-        for x, y in ((-3, -3), (-2, -3), (-3, -2), (3, 1), (2, 4), (3, 4), (-4, 3), (-1, 1), (0, 1), (4, -2)):
+                twinkle.px(x + dx, y + dy, '#aab4ea')
+            layers.append(('b', 'animation-duration:%.1fs;animation-delay:-%.1fs' % (2.4 + i * 0.7, i * 0.9), twinkle))
+        for x, y in disc(ox, oy, 30):  # a dithered halo, then the moon
+            d = ((x - ox) ** 2 + (y - oy) ** 2) ** 0.5
+            if d > 21 and dither(x, y) < (31 - d) / 12.0:
+                c.px(x, y, S['halo'])
+        c.pts(disc(ox, oy, 21), S['orb'])
+        for x, y in ((-9, -8), (-8, -8), (-9, -7), (-8, -7), (-7, -7), (7, 2), (8, 2), (8, 3), (7, 3), (5, 11),
+                     (6, 11), (7, 11), (6, 12), (-12, 6), (-11, 6), (-11, 7), (-3, 3), (-2, 3), (-2, 4), (11, -6),
+                     (12, -6), (12, -5), (1, -13), (2, -13), (2, -12), (-4, 14), (-3, 14)):
             c.px(ox + x, oy + y, S['orb_shade'])
     else:
-        c.pts(disc(ox, oy, 7), S['orb'])
-        c.pts(disc(ox - 1, oy - 1, 4), S['orb_shade'])
-        for x, y, rows in (
-                (203, 29, ['....wwww.....', '..wwwwwwww.w.', 'wwwwwwwwwwwww', '.sswwwwwwss..']),
-                (201, 4, ['...www....', '.wwwwwww..', 'wwwwwwwwww', '.sswwwss..'])):
-            c.sprite(x, y, rows)
+        for x, y in ((92, 40), (206, 16), (150, 86), (16, 92)):
+            c.sprite(x, y, CLOUD, {'w': '#ffffff', 's': '#d3e6f8'})
 
-    # a low, anonymous skyline across the river
-    def block(x, y, w, h, col, wcol, p):
-        c.rect(x, y, w, h, col)
-        for j in range(y + 2, y + h - 1, 2):
+    # far hills, then the town below the slope
+    for x in range(W):
+        top = HORIZON - 9 - int(5 * math.sin(x / 37.0) + 3 * math.sin(x / 13.0 + 1))
+        c.rect(x, top, 1, H - top, S['hill'])
+    x = 0
+    while x < W:
+        w, h = rng.range(7, 15), rng.range(8, 22)
+        top = HORIZON + 14 - h
+        c.rect(x, top, w, H - top, S['town'])
+        for j in range(top + 2, HORIZON + 16, 2):
             for i in range(x + 1, x + w - 1, 2):
-                if rng.chance(p):
-                    c.px(i, j, wcol)
-
-    x = 0
-    while x < W:
-        w, h = rng.range(6, 11), rng.range(9, 19)
-        block(x, GROUND - h, w, h, S['far'], S['far_win'], 0.2)
-        if rng.chance(0.3):
-            c.rect(x + w // 2, GROUND - h - rng.range(2, 4), 1, 4, S['far'])
-        x += w + rng.pick([0, 0, 1, 2])
-    blinkers = []
-    x = 0
-    while x < W:
-        w, h = rng.range(7, 13), rng.range(4, 12)
-        top = GROUND - h
-        c.rect(x, top, w, h, S['near'])
-        kind = rng.pick(['dots', 'dots', 'rows', 'cols'])
-        for j in range(top + 2, GROUND - 1, 2):
-            for i in range(x + 1, x + w - 1, 1 if kind == 'rows' else 2):
                 if rng.chance(S['win_p']):
-                    c.px(i, j, rng.pick(S['win']))
-                    if 60 < i < 240 and rng.chance(0.07):
-                        blinkers.append((i, j))
-        roof = rng.pick(['tank', 'mast', 'step', 'none', 'none'])
-        if roof == 'tank' and w > 7:
-            c.rect(x + 2, top - 2, 3, 2, S['near'])
-        elif roof == 'mast':
-            c.rect(x + w - 3, top - 4, 1, 4, S['near'])
-        elif roof == 'step' and w > 8:
-            c.rect(x + 2, top - 2, w - 5, 2, S['near'])
-        x += w + rng.pick([0, 1, 1])
-    for i, (bx, by) in enumerate(blinkers[:8]):
-        off = Canvas(W, H)
-        off.px(bx, by, S['near'])
-        layers.append(('b', 'animation-duration:%ds;animation-delay:-%.1fs' % (
-            7 + i * 3, i * 2.3), off))
+                    c.px(i, j, rng.pick(S['town_win']))
+        if rng.chance(0.25):
+            c.rect(x + w // 2, top - rng.range(2, 5), 1, 5, S['town'])
+        x += w + rng.pick([0, 0, 1, 2])
+    for x in range(W):  # the dark edge of the slope
+        top = HORIZON + 15 + int(2 * math.sin(x / 9.0) + 2 * math.sin(x / 23.0 + 2))
+        c.rect(x, top, 1, H - top, S['near'])
 
-    # quay + water
-    c.rect(0, GROUND, W, 1, S['quay'])
-    c.rect(0, GROUND + 1, W, H - GROUND - 1, S['water'])
-    for y in range(GROUND + 2, H - 1):
-        for _ in range(16):
-            c.rect(rng.range(1, W - 6), y, rng.range(2, 5), 1, S['ripple'])
-    for x, col, hw in ((24, 'q', 13), (50, 'h', 5), (262, 'q', 9), (ox, S['orb'], 4)):
-        for i, y in enumerate(range(GROUND + 2, H - 1, 2)):
-            w = max(1, hw - i * 2)
-            c.rect(x - w + (i % 2), y, w * 2 - 1, 1, col)
-    for _ in range(22):
-        c.px(rng.range(60, 228), rng.range(GROUND + 2, H - 2), rng.pick(S['win']) if night else S['glint'])
-    for _ in range(26):  # petals on the water
-        c.px(rng.range(2, W - 3), rng.range(GROUND + 2, H - 2), rng.pick(['h', 'q', 'h', 'i']))
-    shimmer = Canvas(W, H)
-    for _ in range(30):
-        shimmer.rect(rng.range(1, W - 5), rng.range(GROUND + 2, H - 2), rng.range(1, 3), 1, S['glint'])
-    layers.append(('b', 'animation-duration:1.8s', shimmer))
-    boat = Canvas(W, H)
-    boat.sprite(-14, GROUND + 3, ['...CCCC....', '...YCYC....', 'HHHHHHHHHHH', '.HHHHHHHHH.'], S['boat'])
-    layers.append(('s', '', boat))
+    # guard rail
+    hi, mid, lo = S['rail']
+    ry = HORIZON + 10
+    c.rect(0, ry + 17, W, H - ry - 17, S['road'])
+    c.rect(0, ry + 17, W, 1, lo)
+    for px in range(14, W, 46):
+        c.rect(px, ry + 2, 3, 16, mid)
+        c.rect(px + 2, ry + 2, 1, 16, lo)
+    c.rect(0, ry, W, 1, hi)
+    c.rect(0, ry + 1, W, 3, mid)
+    c.rect(0, ry + 4, W, 1, lo)
+    c.sprite(178, ry - 7, CAT, {'w': hi, 'k': S['near']})
 
-    # the big tree on the left, a smaller one cropped by the right edge,
-    # and a stray bough reaching in over the moon
+    # street lamp
+    lx = 58
+    c.rect(lx, 74, 2, ry + 18 - 74, S['near'])
+    c.rect(lx - 1, 72, 9, 2, S['near'])
+    c.rect(lx + 4, 74, 5, 3, CUE if S['lamp'] else hi)
+    if S['lamp']:
+        for x, y in disc(lx + 6, 78, 15):
+            d = ((x - lx - 6) ** 2 + (y - 78) ** 2) ** 0.5
+            if y > 76 and dither(x, y) < (16 - d) / 22.0:
+                c.px(x, y, CUE)
+
+    # cherry: a trunk at the right edge, boughs across the top, a branch from the left
     bark = S['bark']
-    puffs(c, [(11, 45, 10, 6), (31, 43, 8, 5), (22, 32, 13, 7), (6, 25, 7, 6), (39, 26, 10, 6),
-              (17, 14, 10, 6), (49, 16, 10, 5), (33, 8, 8, 4), (62, 12, 7, 4)], rng)
-    branch(c, [(19, 78), (21, 66), (24, 56), (27, 48)], 5, 3, bark)
-    branch(c, [(17, 78), (16, 77)], 2, 2, bark)
-    branch(c, [(22, 78), (24, 77)], 2, 2, bark)
-    branch(c, [(24, 57), (15, 48), (7, 40)], 2, 1, bark)
-    branch(c, [(27, 48), (36, 39), (45, 29), (57, 19), (69, 11)], 2, 1, bark)
-    branch(c, [(27, 48), (26, 36), (20, 24), (17, 16)], 2, 1, bark)
-    branch(c, [(36, 39), (45, 38)], 1, 1, bark)
-    branch(c, [(45, 29), (52, 27)], 1, 1, bark)
-    puffs(c, [(70, 9, 4, 3), (57, 20, 5, 3), (45, 37, 6, 3), (28, 24, 7, 4), (13, 37, 6, 4),
-              (4, 38, 4, 4), (24, 5, 6, 3), (41, 13, 5, 3), (8, 14, 5, 4), (34, 34, 5, 3),
-              (18, 51, 5, 3), (53, 27, 4, 2)], rng)
+    puffs(c, [(396, 44, 16, 9), (372, 26, 20, 10), (336, 14, 22, 9), (296, 10, 18, 7), (258, 8, 16, 6),
+              (404, 80, 10, 8), (388, 62, 12, 7), (222, 12, 12, 5)], rng)
+    branch(c, [(408, H), (404, 120), (398, 84), (392, 56)], 9, 5, bark)
+    branch(c, [(392, 56), (372, 36), (344, 22), (306, 16), (262, 12), (224, 14)], 4, 1, bark)
+    branch(c, [(398, 84), (384, 70), (366, 64)], 3, 1, bark)
+    branch(c, [(372, 36), (378, 18), (388, 6)], 3, 1, bark)
+    puffs(c, [(366, 64, 8, 5), (350, 30, 10, 5), (312, 22, 9, 4), (270, 16, 8, 4), (230, 16, 7, 3),
+              (386, 10, 9, 5), (406, 24, 7, 6), (400, 100, 7, 5), (330, 6, 9, 4), (204, 12, 6, 3)], rng)
+    puffs(c, [(8, 14, 14, 10), (36, 8, 16, 7), (70, 10, 13, 6), (100, 14, 9, 4)], rng)
+    branch(c, [(0, 30), (22, 18), (50, 14), (82, 16), (106, 20)], 4, 1, bark)
+    branch(c, [(22, 18), (30, 30), (42, 36)], 2, 1, bark)
+    puffs(c, [(20, 22, 9, 5), (54, 17, 9, 4), (88, 18, 8, 4), (112, 21, 6, 3), (6, 34, 6, 5), (42, 36, 7, 4),
+              (2, 4, 6, 4)], rng)
 
-    puffs(c, [(258, 50, 7, 5), (270, 53, 6, 4), (263, 42, 9, 6), (273, 34, 6, 6), (252, 41, 5, 4),
-              (268, 27, 6, 4)], rng)
-    branch(c, [(266, 78), (265, 66), (262, 57)], 4, 2, bark)
-    branch(c, [(262, 57), (255, 48), (251, 42)], 2, 1, bark)
-    branch(c, [(262, 57), (268, 46), (270, 34)], 2, 1, bark)
-    puffs(c, [(249, 43, 4, 3), (264, 36, 5, 3), (274, 44, 4, 3), (259, 55, 4, 3), (270, 22, 4, 3),
-              (256, 34, 4, 3)], rng)
+    for _ in range(46):  # petals caught mid-air for the still frame
+        x, y = rng.range(20, 400), rng.range(20, 150)
+        if (x - ox) ** 2 + (y - oy) ** 2 < 24 ** 2:
+            continue
+        col = rng.pick(['h', 'q', 'h', 'i'])
+        c.px(x, y, col)
+        if rng.chance(0.5):
+            c.px(x + 1, y + rng.pick([0, 1]), col)
 
-    branch(c, [(275, 2), (263, 5), (251, 4)], 2, 1, bark)
-    puffs(c, [(269, 3, 5, 3), (257, 6, 4, 3), (249, 4, 3, 2)], rng)
-    for _ in range(18):  # petals already on the ground
-        c.px(rng.pick([rng.range(2, 70), rng.range(236, 273)]), GROUND - rng.pick([0, 0, 1]), rng.pick(['h', 'q']))
-    for _ in range(26):  # and a few caught mid-air for the still frame
-        x, y = rng.range(40, 250), rng.range(6, 70)
-        if not quiet(x, y):
-            c.px(x, y, rng.pick(['h', 'q', 'h']))
+    # the heroine
+    girl, shut = heroine.build(), heroine.build(blink=True)
+    gx, gy = GIRL_X - heroine.W // 2, GIRL_FOOT - heroine.H
+    eyes = Canvas(W, H)
+    for (x, y), col in girl.items():
+        c.px(gx + x, gy + y, col)
+    for (x, y), col in shut.items():
+        if girl.get((x, y)) != col:
+            eyes.px(gx + x, gy + y, col)
+    layers.append(('e', '', eyes))
 
-    # the cat
-    cx, cy = 46, GROUND - 8
-    c.sprite(cx, cy, CAT)
-    c.px(cx + 5, cy - 1, 'q')
-    for k, (dx, dy) in enumerate(((0, 4), (-1, 4))):
-        tail = Canvas(W, H)
-        tail.px(cx + dx, cy + dy, 'w')
-        layers.append(('b', 'animation-duration:1.6s;animation-delay:-%.1fs' % (k * 0.8), tail))
-
-    # lettering
-    pts = text_pts(NAME, 'jersey25', nx, ny)
-    if S['outline']:
-        for dx in (-1, 0, 1, 2, 3):
-            for dy in (-1, 0, 1, 2, 3):
-                c.pts(pts, S['outline'], dx, dy)
-    c.pts(pts, S['name_drop'], 2, 2)
-    c.pts(pts, S['name_side'], 1, 1)
-    c.pts(pts, S['name'])
-    c.text(ROLE, 'tiny5', rx, ry, S['role'])
-
-    # falling petals, in front of everything
-    for i in range(20):
+    for i in range(24):  # petals drifting across, in front of her
         petal = Canvas(W, H)
-        x, y = rng.range(-40, 236), -rng.range(3, 8)
-        petal.px(x, y, rng.pick(['h', 'q', 'h', 'i']))
+        x, y = rng.range(-80, 360), -rng.range(3, 12)
+        col = rng.pick(['h', 'q', 'h', 'i'])
+        petal.px(x, y, col)
+        petal.px(x + 1, y + (i % 2), col)
         if i % 3 == 0:
             petal.px(x + 1, y + 1, 'q')
         layers.append(('f', 'animation-duration:%ds;animation-delay:-%.1fs' % (
-            rng.range(9, 16), rng.range(0, 150) / 10.0), petal))
+            rng.range(11, 19), rng.range(0, 180) / 10.0), petal))
 
-    c.box(0, 0, W, H, S['frame'])
-    write('hero-%s.svg' % theme, c,
-          'JAHSEH — AI agents, local LLM inference, 0→1 products.',
-          'Pixel art: cherry trees in bloom on a riverbank at %s, petals drifting across '
-          'a low skyline, a white cat watching the water.' % ('night' if night else 'midday'),
+    # message window, with the name plate breaking its corner
+    ui = Canvas(W, H)
+    wy = 162
+    window(ui, 8, wy, W - 16, 36)
+    name_w = text_w(NAME, LOGO)
+    plate(ui, 18, wy - 22, name_w + 26, 35)
+    ui.text(NAME, LOGO, 31, wy - 17, PLATE_INK)
+    for x in range(W):  # the frame of the screen itself
+        for y in (0, H - 1):
+            ui.px(x, y, RIM)
+    for y in range(H):
+        for x in (0, W - 1):
+            ui.px(x, y, RIM)
+    for cx, cy in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)):
+        ui.clear(cx, cy)
+        c.clear(cx, cy)
+    layers.append(('', '', ui))
+    x, delay = 22, 0.8
+    for ch in LINE:
+        if ch != ' ':
+            letter = Canvas(W, H)
+            letter.text(ch, BODY, x, wy + 19, INK)
+            layers.append(('r', 'animation-delay:%.2fs' % delay, letter))
+        x += glyphs(ch, BODY)[0][0]
+        delay += 0.045
+    cue = Canvas(W, H)
+    cue.sprite(W - 26, wy + 23, ADVANCE, {'#': CUE})
+    layers.append(('b', 'animation-duration:1.1s', cue))
+
+    write('hero-%s' % theme, c, 'JAHSEH — AI agents, local LLM inference, 0→1 products.',
+          'A screen from a pixel-art adventure game. A girl in a white beret and a red cardigan stands by a '
+          'guard rail under cherry trees, above a town at %s; petals drift past. In the message window, '
+          'JAHSEH says: "AI agents, local LLM inference, 0→1 products".' % ('night' if night else 'midday'),
           layers)
 
 
-# ── project cards ────────────────────────────────────────────────────────────
-ICONS = {
-    'paw': ('o', [
-        '................',
-        '................',
-        '.....kk..kk.....',
-        '....kwwkkwwk....',
-        '....kwwkkwwk....',
-        '..kk.kk..kk.kk..',
-        '.kwwk......kwwk.',
-        '.kwwk.kkkk.kwwk.',
-        '..kk.kwwwwk.kk..',
-        '....kwwwwwwk....',
-        '...kwwwwwwwwk...',
-        '...kwwwwwwwwk...',
-        '...kwwwkkwwwk...',
-        '....kkk..kkk....',
-        '................',
-        '................']),
-    'bag': ('g', [
-        '................',
-        '.....kkkkkk.....',
-        '....kk....kk....',
-        '....k......k....',
-        '..kkkkkkkkkkkk..',
-        '..kwwwwwwwwwwk..',
-        '..kwkwwwwwwkwk..',
-        '..kwwwwwwwwwwk..',
-        '..kwwwwwwwwwwk..',
-        '..kwwwwllwwwwk..',
-        '..kwwwllllwwwk..',
-        '..kwwwwllwwwwk..',
-        '..kwwwwwwwwwwk..',
-        '..kkkkkkkkkkkk..',
-        '................',
-        '................']),
-    'chest': ('p', [
-        '................',
-        '................',
-        '...kkkkkkkkkk...',
-        '..kooooooooook..',
-        '.kooyooooooyook.',
-        '.kooooooooooook.',
-        '.kkkkkkkkkkkkkk.',
-        '.koooookkoooook.',
-        '.kooookyykooook.',
-        '.koooookkoooook.',
-        '.kooooooooooook.',
-        '.kooyooooooyook.',
-        '.kkkkkkkkkkkkkk.',
-        '................',
-        '................',
-        '................']),
-}
+# ── choices ──────────────────────────────────────────────────────────────────
+PAD, GUT = 12, 26  # left edge of the cursor, left edge of the text
+
+
+def choice(slug, label):
+    """The selected choice: an inverted bar with the cursor on it."""
+    W, H = 414, 25
+    c = Canvas(W, H)
+    plate(c, 0, 0, W, H)
+    c.text(label, TITLE, GUT, 5, PLATE_INK)
+    c.sprite(W - PAD - 11, 10, ARROW, {'#': PLATE_INK})
+    cur = Canvas(W, H)
+    cur.sprite(PAD, 8, CURSOR, {'#': PLATE_INK})
+    write('choice-%s' % slug, c, label, layers=[('n', '', cur)])
+
 
 PROJECTS = [
-    dict(id='clappaw', icon='paw', name='ClapPaw', kicker='PRIVATE · IN DEV',
+    dict(id='clappaw', name='ClapPaw', status='PRIVATE · IN DEV',
          text='Pet AI agent with 3-tier memory, deterministic tools, medical guardrails and an eval loop.',
-         tags=['FastAPI', 'Postgres', 'Flutter']),
-    dict(id='shopify', icon='bag', name='Shopify Apps', kicker='0→1 PRODUCTS',
+         tags='FastAPI · Postgres · Flutter'),
+    dict(id='shopify', name='Shopify Apps', status='0→1 PRODUCTS',
          text='Discoverly · MaxProof · ShipLedger · StockSteer',
-         tags=[['GEO', 'Shoppable video'], ['3PL', 'Inventory']]),
-    dict(id='more', icon='chest', name='More repos', kicker='PUBLIC', wide=True,
+         tags='GEO · Shoppable video · 3PL · Inventory'),
+    dict(id='more', name='More repos', status='PUBLIC',
          rows=[('meeting', 'local diarization + RAG'), ('bid', 'LangGraph proposal agent'),
                ('markdown2html', 'WeChat layout tool')],
-         tags=['All repositories →']),
+         tags='All repositories →'),
 ]
 
 
-def panel(w, h, theme):
-    """A raised window: frame, fill and a hard one-pixel shadow."""
-    u = UI[theme]
-    c = Canvas(w, h)
-    c.rect(1, 1, w - 1, h - 1, u['shadow'])
-    for x, y in ((w - 1, h - 1), (w - 1, 1), (1, h - 1)):
-        c.clear(x, y)
-    c.box(0, 0, w - 1, h - 1, u['edge'], u['bg'])
-    return c, u
-
-
-def chips(c, x, bottom, rows, u):
-    """Rows of outlined tags, stacked upward from `bottom`."""
-    if rows and isinstance(rows[0], str):
-        rows = [rows]
-    top = bottom - 10 * len(rows) + 1
-    for n, labels in enumerate(rows):
-        cx, y = x, top + n * 10
-        for label in labels:
-            w = text_w(label, 'tiny5') + 6
-            c.box(cx, y, w, 9, u['dim'])
-            c.text(label, 'tiny5', cx + 3, y + 2, u['body'])
-            cx += w + 2
-        assert cx - 2 <= c.w - 6, 'tags too wide: %r' % (labels,)
-    return top
-
-
-def card(p, theme):
-    W, H = 137, 68
-    c, u = panel(W, H, theme)
-    tile, rows = ICONS[p['icon']]
-    c.box(5, 5, 18, 18, tile, tile)
-    icon = Canvas(W, H)
-    icon.sprite(6, 6, rows)
-    c.text(p['name'], 'jersey10', 27, 6, u['ink'])
-    c.text(p['kicker'], 'tiny5', 27, 18, u['accent'])
-    if 'rows' in p:
-        lines = len(p['rows'])
-        for i, (name, note) in enumerate(p['rows']):
-            x = c.text(name, 'tiny5', 6, 29 + i * 8, u['ink']) + 4
-            assert c.text(note, 'tiny5', x, 29 + i * 8, u['body']) <= W - 6, name
-    else:
-        lines = wrap(p['text'], 'tiny5', 124)
-        for i, line in enumerate(lines):
-            c.text(line, 'tiny5', 6, 29 + i * 8, u['body'])
-        lines = len(lines)
-    top = chips(c, 6, 63, p['tags'], u)
-    assert 29 + lines * 8 <= top + 1, 'text runs into tags: %s' % p['id']
-    desc = p.get('text') or '; '.join('%s: %s' % r for r in p['rows'])
-    write('card-%s-%s.svg' % (p['id'], theme), c, p['name'], desc,
-          [('u', 'animation-delay:-%.1fs' % (PROJECTS.index(p) * 0.37), icon)])
-
-
-def wide_card(p, theme):
-    """Full-width row: title block on the left, the repo list on the right."""
-    W, H = 276, 40
-    c, u = panel(W, H, theme)
-    tile, rows = ICONS[p['icon']]
-    c.box(5, 5, 18, 18, tile, tile)
-    icon = Canvas(W, H)
-    icon.sprite(6, 6, rows)
-    left = c.text(p['name'], 'jersey10', 27, 6, u['ink'])
-    c.text(p['kicker'], 'tiny5', 27, 18, u['accent'])
-    chips(c, 6, 35, p['tags'], u)
-    left = max(left, 6 + text_w(p['tags'][0], 'tiny5') + 6)
-    for y in range(6, H - 7, 2):  # dotted divider
-        c.px(left + 8, y, u['rule'])
-    x0 = left + 18
-    x1 = x0 + max(text_w(name, 'tiny5') for name, _ in p['rows']) + 8
-    for i, (name, note) in enumerate(p['rows']):
-        y = 8 + i * 9
-        c.rect(x0 - 6, y + 1, 2, 3, u['accent'])
-        c.text(name, 'tiny5', x0, y, u['ink'])
-        assert c.text(note, 'tiny5', x1, y, u['body']) <= W - 7, name
-    write('card-%s-%s.svg' % (p['id'], theme), c, p['name'],
-          '; '.join('%s: %s' % r for r in p['rows']),
-          [('u', 'animation-delay:-%.1fs' % (PROJECTS.index(p) * 0.37), icon)])
-
-
-# ── section headings, button, stack ──────────────────────────────────────────
-def heading(slug, label, theme):
-    W, H = 276, 14
-    u = UI[theme]
+def project(p):
+    W = 414
+    edge = W - 1 - PAD
+    lines = wrap(p['text'], BODY, edge - GUT) if 'text' in p else []
+    n = len(lines) or len(p['rows'])
+    H = 9 + 15 + 8 + n * LEAD + 6 + 8 + 10
     c = Canvas(W, H)
-    pink = PINK[theme]
-    c.sprite(1, 3, BLOSSOM, pink)
-    x = c.text(label, 'jersey10', 14, 2, u['ink']) + 5
-    for i in range(x, W - 1):
-        fade = (W - 1 - i) / 60.0
-        for j in (6, 7):
-            if fade >= 1 or dither(i, j) < fade:
-                c.px(i, j, u['rule'])
-    write('h-%s-%s.svg' % (slug, theme), c, label)
+    window(c, 0, 0, W, H)
+    c.sprite(PAD, 13, HOLLOW, {'#': DIM})
+    c.text(p['name'], TITLE, GUT, 9, INK)
+    c.text_right(p['status'], BODY, edge, 13, DIM)
+    y = 32
+    for line in lines:
+        c.text(line, BODY, GUT, y, SUB)
+        y += LEAD
+    for name, note in p.get('rows', ()):
+        x0 = c.text(name, BODY, GUT, y, INK)
+        x1 = edge - text_w(note, BODY) + 1
+        c.text(note, BODY, x1, y, SUB)
+        c.dots(x0 + 6 + (x0 + 6) % 4, x1 - 6, y + 7, RULE, 4)
+        y += LEAD
+    y += 6
+    c.text(p['tags'], BODY, GUT, y, DIM)
+    write('project-%s' % p['id'], c, p['name'],
+          p.get('text') or '; '.join('%s: %s' % r for r in p['rows']))
 
 
-def button(slug, label, theme):
-    w = text_w(label, 'jersey10') + 14
-    c = Canvas(w + 1, 19)
-    c.rect(1, 2, w, 17, 'k' if theme == 'light' else 'm')
-    c.clear(w, 18)
-    c.clear(1, 18)
-    c.box(0, 0, w, 17, 'k', 'a')
-    c.rect(1, 1, w - 2, 1, 'c')
-    c.rect(1, 15, w - 2, 1, 'b')
-    c.text(label, 'jersey10', 7, 3, 'k')
-    write('btn-%s-%s.svg' % (slug, theme), c, label)
+# ── section tabs and the stack ───────────────────────────────────────────────
+SECTIONS = ['PROJECTS', 'STACK', 'CONTRIBUTIONS']
+
+
+def heading(label):
+    W, H = 414, 33
+    c = Canvas(W, H)
+    w = text_w(label, TITLE) + 40
+    c.rect(0, H - 2, W, 2, RULE)
+    window(c, 0, 10, w, 23)
+    c.sprite(10, 17, BLOSSOM)
+    c.text(label, TITLE, 27, 14, INK)
+    write('h-%s' % label.lower(), c, label)
 
 
 TOOLS = {
@@ -830,18 +755,18 @@ TOOLS = {
         '..............'],
 }
 
-STACK = [['Python', 'TypeScript', 'LangGraph', 'FastAPI'], ['MLX', 'PyTorch', 'Postgres', 'Flutter']]
+STACK = ['Python', 'TypeScript', 'LangGraph', 'FastAPI', 'MLX', 'PyTorch', 'Postgres', 'Flutter']
 
 
-def stack(index, names, theme):
-    W, H = 137, 50
-    c, u = panel(W, H, theme)
-    for i, name in enumerate(names):
-        x, y = 5 + (i % 2) * 65, 5 + (i // 2) * 21
-        c.box(x, y, 18, 18, u['slot'], 'k', notch=False)
-        c.sprite(x + 2, y + 2, TOOLS[name])
-        c.text(name, 'tiny5', x + 22, y + 6, u['ink'])
-    write('stack-%d-%s.svg' % (index, theme), c, ', '.join(names))
+def stack():
+    W, H = 414, 58
+    c = Canvas(W, H)
+    window(c, 0, 0, W, H)
+    for i, name in enumerate(STACK):
+        x, y = PAD + 2 + (i % 4) * 99, 11 + (i // 4) * 21
+        c.sprite(x, y, TOOLS[name])
+        assert c.text(name, BODY, x + 20, y + 3, INK) <= x + 97, name
+    write('stack', c, 'Stack: ' + ', '.join(STACK))
 
 
 def main():
@@ -851,14 +776,13 @@ def main():
             os.remove(os.path.join(OUT, name))
     for theme in ('dark', 'light'):
         hero(theme)
-        for p in PROJECTS:
-            (wide_card if p.get('wide') else card)(p, theme)
-        heading('projects', 'PROJECTS', theme)
-        heading('stack', 'STACK', theme)
-        heading('contributions', 'CONTRIBUTIONS', theme)
-        button('x', '@JahsehLiu on X', theme)
-        for i, names in enumerate(STACK, 1):
-            stack(i, names, theme)
+    choice('x', 'Follow @JahsehLiu on X')
+    for p in PROJECTS:
+        project(p)
+    for label in SECTIONS:
+        heading(label)
+    stack()
+    relink()
 
 
 if __name__ == '__main__':

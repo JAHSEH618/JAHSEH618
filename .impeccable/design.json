@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T03:16:00Z",
+  "title": "Design System: JAHSEH profile",
+  "extensions": {
+    "colorMeta": {
+      "window-indigo": {
+        "role": "primary",
+        "displayName": "Window Indigo",
+        "canonical": "#1b2150"
+      },
+      "border-white": {
+        "role": "primary",
+        "displayName": "Border White",
+        "canonical": "#f4f1ea"
+      },
+      "rim-night": {
+        "role": "neutral",
+        "displayName": "Rim Night",
+        "canonical": "#090b1c"
+      },
+      "text-white": {
+        "role": "neutral",
+        "displayName": "Text White",
+        "canonical": "#f6f6fb"
+      },
+      "text-periwinkle": {
+        "role": "neutral",
+        "displayName": "Text Periwinkle",
+        "canonical": "#c3cbf2"
+      },
+      "text-quiet": {
+        "role": "neutral",
+        "displayName": "Text Quiet",
+        "canonical": "#98a2e2"
+      },
+      "rule-indigo": {
+        "role": "neutral",
+        "displayName": "Rule Indigo",
+        "canonical": "#37428f"
+      },
+      "lamp-yellow": {
+        "role": "tertiary",
+        "displayName": "Lamp Yellow",
+        "canonical": "#f6d27a"
+      },
+      "blossom": {
+        "role": "tertiary",
+        "displayName": "Blossom",
+        "canonical": "#e8769a"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The name JAHSEH on its plate, once per page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Bar titles and section tabs."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Message text, descriptions, lists, tags."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "type-out",
+        "value": "one letter every 45ms, steps",
+        "purpose": "The line in the message window."
+      },
+      {
+        "name": "cursor-nudge",
+        "value": "translateX(2px), 0.9s, steps(1)",
+        "purpose": "The cursor on the selected choice."
+      },
+      {
+        "name": "petal-fall",
+        "value": "translate(90px,230px), 11-19s, steps(115)",
+        "purpose": "Petals crossing the scene."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Window",
+      "kind": "card",
+      "refersTo": "window",
+      "description": "Every bar and panel of the game interface.",
+      "html": "<div class=\"ds-window\"><b>ClapPaw</b><p>Pet AI agent with 3-tier memory.</p></div>",
+      "css": ".ds-window{background:#1b2150;color:#c3cbf2;border:2px solid #f4f1ea;outline:2px solid #090b1c;padding:18px 24px;font:16px/1.5 monospace}.ds-window b{display:block;color:#f6f6fb;font-size:30px;line-height:1}"
+    },
+    {
+      "name": "Selected choice",
+      "kind": "button",
+      "refersTo": "choice-selected",
+      "description": "The one white bar: the link to X.",
+      "html": "<a class=\"ds-choice\" href=\"#\">Follow @JahsehLiu on X</a>",
+      "css": ".ds-choice{display:block;background:#f4f1ea;color:#1b2150;outline:2px solid #090b1c;padding:10px 24px 10px 52px;font:700 30px/1 monospace;text-decoration:none}.ds-choice:hover,.ds-choice:focus-visible{background:#fff}"
+    },
+    {
+      "name": "Section tab",
+      "kind": "custom",
+      "refersTo": "section-tab",
+      "description": "A small window naming the section below it.",
+      "html": "<div class=\"ds-tab\">PROJECTS</div>",
+      "css": ".ds-tab{display:inline-block;background:#1b2150;color:#f6f6fb;border:2px solid #f4f1ea;outline:2px solid #090b1c;padding:6px 20px;font:700 30px/1 monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The adventure-game screen",
+    "overview": "The page is one screen of a 1990s bishoujo adventure game. A painted scene with a heroine fills the top; a message window overlaps its lower edge and JAHSEH speaks in it; everything below is the game's own interface, where each bar is a choice the visitor can take. The scene changes with GitHub's theme, night for dark and afternoon for light, but the interface does not: the game brings its own light.",
+    "keyCharacteristics": [
+      "One window skin, in both themes.",
+      "White means \"this is selected\" or \"this is the speaker's name\", and nothing else.",
+      "Gradients are ordered dithering, never smooth.",
+      "Pink belongs to the cherry blossom; red belongs to the heroine's cardigan."
+    ],
+    "rules": [
+      {
+        "name": "The White Rule",
+        "body": "A white fill marks the selected choice and the name plate. Nothing else is filled white.",
+        "section": "colors"
+      },
+      {
+        "name": "The Blossom Rule",
+        "body": "Pink appears only where there is blossom: the trees, the petals, the flower on a section tab.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do draw every new bar with `window()` and start its text at the shared indent.",
+      "Do join colours with ordered dithering when a gradient is needed.",
+      "Do keep motion stepped: one pixel or one letter at a time, resting in the finished state."
+    ],
+    "donts": [
+      "Don't fill anything white except the name plate and the selected choice.",
+      "Don't use pink outside blossom, or a second accent colour in the interface.",
+      "Don't add controls that do nothing; every bar that looks pressable is a link."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "79b40332cfc7b7473c3256c34411cd00ab0dee065c785600922c8ee9ef15e95a"
+  }
+}
