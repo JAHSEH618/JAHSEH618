@@ -3,19 +3,20 @@
 
     python3 scripts/build.py
 
-Standard library only. The contribution garden is the exception: it depends on
-live data, so .github/workflows/garden.yml draws it with garden.py.
+Standard library only. The town of contributions is the exception: it depends on
+live data, so .github/workflows/town.yml draws it with town.py.
 """
 import os
+from concurrent.futures import ProcessPoolExecutor
 
+import cards
 import hero
-import lanterns
-import street
 import svg
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets')
 
 TITLES = {
+    'hero': '%s: %s, %s' % (hero.NAME, *hero.LINES),
     'clappaw': 'ClapPaw',
     'shopify': 'Shopify Apps',
     'meeting': 'meeting',
@@ -23,27 +24,36 @@ TITLES = {
     'flow-kit': 'flow-kit',
     'repositories': 'All repositories',
     'x': '@JahsehLiu on X',
+    'stack-1': ', '.join(cards.TOOLS[0]),
+    'stack-2': ', '.join(cards.TOOLS[1]),
 }
 
 
-def pictures(night):
-    """Yields (file name, drawing, title, how far petals fall in strokes)."""
-    yield 'hero', hero.compose(night), '%s: %s, %s' % (hero.NAME, *hero.LINES), 6
-    for name in street.SHOPS:
-        yield name, street.slice_(name), TITLES[name], 3
-    for k, tools in enumerate(lanterns.TOOLS):
-        yield 'stack-%d' % (k + 1), lanterns.compose(k), ', '.join(tools), 3
+def draw(job):
+    name, night = job
+    if name == 'hero':
+        under, px, motion = hero.compose(night)
+        return svg.document(hero.W, hero.H, TITLES[name], px, motion, under)
+    if name.startswith('stack'):
+        w, h, px, motion = cards.stack(int(name[-1]) - 1, night)
+    elif name in cards.LINKS:
+        w, h, px, motion = cards.link(name, night)
+    else:
+        w, h, px, motion = cards.project(name, night)
+    return svg.document(w, h, TITLES[name], px, motion)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    jobs = [(name, night) for name in TITLES for night in (False, True)]
+    with ProcessPoolExecutor() as pool:
+        pictures = list(pool.map(draw, jobs))
     for old in os.listdir(OUT):
         if old.endswith('.svg'):
             os.remove(os.path.join(OUT, old))
-    for theme, night in (('light', False), ('dark', True)):
-        for name, art, title, strokes in pictures(night):
-            with open(os.path.join(OUT, '%s-%s.svg' % (name, theme)), 'w', encoding='utf-8') as fh:
-                fh.write(svg.document(art, title, night, strokes))
+    for (name, night), picture in zip(jobs, pictures):
+        with open(os.path.join(OUT, '%s-%s.svg' % (name, 'dark' if night else 'light')), 'w', encoding='utf-8') as fh:
+            fh.write(picture)
 
 
 if __name__ == '__main__':

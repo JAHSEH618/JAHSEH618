@@ -1,67 +1,151 @@
-"""Writes the drawings as SVG: plain paths, plus stepped CSS animation.
+"""Writes pixel pictures as SVG: flat outlines, plus stepped CSS animation.
 
-Nothing is tweened. Actors swap whole frames and petals move in whole pixels,
-so the picture stays on its grid. With reduced motion only the still remains.
+A picture is a dict {(x, y): '#rrggbb'}. Shapes are stacked: a shape is drawn without
+holes and whatever sits inside it is drawn on top, so every border is written once.
+Nothing is tweened. Parts swap whole frames and petals move in whole pixels, and with
+reduced motion only the still remains.
 """
 from html import escape
 
-from pixel import PX
+from pixel import outline
 
-# One stroke of a falling petal; the way it leans alternates.
-STROKE = [(-14, 28), (7, 28)]
+PX = 2                                   # CSS pixels per art pixel at the README's own width
 
 
 def num(v):
-    return ('%.2f' % v).rstrip('0').rstrip('.')
+    s = ('%.2f' % v).rstrip('0').rstrip('.')
+    return '0' if s in ('-0', '') else s
 
 
-def actor(frames, cues, delay, key, night):
-    if len(frames) == 1:                          # a plain layer that sits above the petals
-        return '', '<g>%s</g>' % frames[0].paths(night)
-    total = sum(s for _, s in cues)
-    css, body = [], []
-    for f, art in enumerate(frames):
+def shapes(px):
+    """Connected areas of one colour as (colour, pixels, the same with holes filled), biggest first."""
+    seen, out = set(), []
+    for start in sorted(px):
+        if start in seen:
+            continue
+        col, body, todo = px[start], {start}, [start]
+        seen.add(start)
+        while todo:
+            x, y = todo.pop()
+            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if q not in seen and px.get(q) == col:
+                    seen.add(q)
+                    body.add(q)
+                    todo.append(q)
+        out.append((col, body, filled(body, px)))
+    out.sort(key=lambda s: (-len(s[2]), s[0], min(s[1])))
+    return out
+
+
+def filled(body, px):
+    """`body` with its holes, unless the page shows through them."""
+    if len(body) < 8:
+        return body
+    xs, ys = [p[0] for p in body], [p[1] for p in body]
+    x0, x1, y0, y1 = min(xs) - 1, max(xs) + 1, min(ys) - 1, max(ys) + 1
+    if (x1 - x0 - 1) * (y1 - y0 - 1) == len(body):
+        return body
+    out = {(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if x in (x0, x1) or y in (y0, y1) or (x, y) not in px}
+    todo = list(out)
+    while todo:
+        x, y = todo.pop()
+        for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if x0 < q[0] < x1 and y0 < q[1] < y1 and q not in out and q not in body:
+                out.add(q)
+                todo.append(q)
+    return {(x, y) for y in range(y0 + 1, y1) for x in range(x0 + 1, x1) if (x, y) not in out}
+
+
+def paths(px):
+    """The picture as <path> elements, outer shapes first."""
+    depth, levels = {}, []
+    for col, body, whole in shapes(px):
+        k = depth.get(next(iter(body)), -1) + 1
+        for p in whole:
+            depth[p] = k
+        while len(levels) <= k:
+            levels.append({})
+        levels[k].setdefault(col, set()).update(whole)
+    return ''.join('<path fill="%s" d="%s"/>' % (short(col), outline(level[col]).replace(' -', '-')) for level in levels for col in sorted(level))
+
+
+def short(c):
+    return '#' + c[1::2] if c[1] == c[2] and c[3] == c[4] and c[5] == c[6] else c
+
+
+def bands(rows, w, inset=lambda y: 0):
+    """Dithered rows [(y, ground colour, dots colour, which of four columns are dots)] as dashed lines.
+    `inset(y)` holds a row back from both sides, to round the corners of a panel."""
+    grounds, dots = [], {}
+    for y, a, b, cols in rows:
+        n = inset(y)
+        if grounds and grounds[-1][2:] == [a, n]:
+            grounds[-1][1] = y + 1
+        else:
+            grounds.append([y, y + 1, a, n])
+        if cols:
+            first = next(i for i in cols if (i - 1) % 4 not in cols)
+            run = 1
+            while (first + run) % 4 in cols:
+                run += 1
+            dash = '1 1' if len(cols) == 2 and run == 1 else '%d %d' % (run, 4 - run)
+            x = first - 4
+            while x + run <= n:
+                x += 2 if dash == '1 1' else 4
+            dots.setdefault((b, dash), []).append('M%d %sH%d' % (x, y + .5, w - n))
+    out = ''.join('<path fill="%s" d="M%d %dh%dv%dh-%dz"/>' % (c, n, a, w - 2 * n, b - a, w - 2 * n) for a, b, c, n in grounds)
+    for (c, dash), d in sorted(dots.items()):
+        out += '<path stroke="%s" stroke-dasharray="%s" d="%s"/>' % (c, dash, ''.join(d))
+    return out
+
+
+class Motion:
+    """Collects the CSS and markup of everything that moves."""
+
+    def __init__(self):
+        self.css, self.body, self.names = [], [], {}
+
+    def over(self, px, cues, delay=0):
+        """Lay a picture over the still for part of the time: `cues` lists (shown or not, seconds)."""
+        total, key = sum(s for _, s in cues), 'k%d' % len(self.names)
+        self.names[key] = True
         stops, t, last = [], 0, None
-        for cue, s in cues:
-            on = int(cue == f)
+        for on, s in cues:
             if on != last:
                 stops.append('%s%%{opacity:%d}' % (num(100 * t / total), on))
             last, t = on, t + s
-        name = '%s%d' % (key, f)
-        css.append('@keyframes %s{%s}' % (name, ''.join(stops)))
-        body.append('<g class="f%s" style="animation-name:%s;animation-duration:%ss;animation-delay:-%ss">%s</g>'
-                    % (' z' if f else '', name, num(total), num(delay), art.paths(night)))
-    return ''.join(css), ''.join(body)
+        self.css.append('@keyframes %s{%s}' % (key, ''.join(stops)))
+        self.body.append('<g class="z" style="animation:%s %ss step-end -%ss infinite">%s</g>' % (key, num(total), num(delay), paths(px)))
+
+    def path(self, px, stops, seconds, delay=0, rest=(0, 0)):
+        """Carry a picture along [(share of the time, dx, dy, shown)] in whole pixels, one step at a time."""
+        key = 'k%d' % len(self.names)
+        self.names[key] = True
+        self.css.append('@keyframes %s{%s}' % (key, ''.join('%s%%{transform:translate(%dpx,%dpx);opacity:%d}' % (num(100 * t), x, y, on) for t, x, y, on in stops)))
+        self.body.append('<g transform="translate(%d %d)"><g style="animation:%s %ss step-end -%ss infinite">%s</g></g>' % (*rest, key, num(seconds), num(delay), paths(px)))
+
+    def petal(self, px, x, y, seconds, delay, strokes=3):
+        """Let a petal fall from (x, y), swinging to and fro."""
+        key = 'p%d' % strokes
+        if key not in self.names:
+            self.names[key] = True
+            at = [(0, 0)]
+            for k in range(strokes):
+                at.append((at[-1][0] + (-14, 7)[k % 2], at[-1][1] + 28))
+            ox, oy = at[strokes // 2]
+            stops = ['%s%%{transform:translate(%dpx,%dpx);opacity:%d}' % (num(100 * k / strokes), a - ox, b - oy, 0 < k < strokes) for k, (a, b) in enumerate(at)]
+            stops[1:1], stops[-1:-1] = ['4%{opacity:1}'], ['95%{opacity:1}']
+            self.css.append('@keyframes %s{%s}.%s{animation:%s infinite;animation-timing-function:steps(14)}' % (key, ''.join(stops), key, key))
+        self.body.append('<g transform="translate(%d %d)"><g class="%s" style="animation-duration:%ss;animation-delay:-%ss">%s</g></g>' % (x, y, key, num(seconds), num(delay), paths(px)))
+
+    def still(self, px):
+        """A layer that sits above whatever was added before it."""
+        self.body.append('<g>%s</g>' % paths(px))
 
 
-def falling(strokes):
-    """Keyframes for a petal; its resting place is part of the way down."""
-    at = [(0, 0)]
-    for k in range(strokes):
-        at.append((at[-1][0] + STROKE[k % 2][0], at[-1][1] + STROKE[k % 2][1]))
-    ox, oy = at[strokes // 2]
-    stops = ['%s%%{transform:translate(%dpx,%dpx);opacity:%d}' % (num(100 * k / strokes), x - ox, y - oy, 0 < k < strokes) for k, (x, y) in enumerate(at)]
-    stops[1:1] = ['4%{opacity:1}']
-    stops[-1:-1] = ['95%{opacity:1}']
-    return '@keyframes fall{%s}' % ''.join(stops)
-
-
-def document(art, title, night, strokes=3, under='', extra_css=''):
-    """`art` with its actors and petals; `under` is markup painted over the still."""
-    css, body = [], []
-    if art.petals:
-        css.append(falling(strokes) + '.p{animation:fall infinite;animation-timing-function:steps(14)}')
-        body += ['<g transform="translate(%d %d)"><g class="p" style="animation-duration:%ss;animation-delay:-%ss">%s</g></g>'
-                 % (x, y, num(seconds), num(delay), petal.paths(night)) for petal, x, y, seconds, delay in art.petals]
-    for k, (frames, cues, delay) in enumerate(art.actors):
-        c, b = actor(frames, cues, delay, 'abcdefghijklmnopqrstuvwxyz'[k], night)
-        css.append(c)
-        body.append(b)
-    css.append(extra_css)
-    css = ''.join(css)
+def document(w, h, title, px, motion=None, under='', over='', css=''):
+    css += ''.join(motion.css) if motion else ''
     if css:
-        css = ('<style>.f{animation:step-end infinite}.z{opacity:0}%s'
-               '@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>' % css)
+        css = '<style>.z{opacity:0}%s@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>' % css
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" shape-rendering="crispEdges" role="img">'
-            '<title>%s</title>%s%s%s%s</svg>\n'
-            % (art.w, art.h, art.w * PX, art.h * PX, escape(title), css, art.paths(night), under, ''.join(body)))
+            '<title>%s</title>%s%s%s%s%s</svg>\n' % (w, h, w * PX, h * PX, escape(title), css, under, paths(px), ''.join(motion.body) if motion else '', over))

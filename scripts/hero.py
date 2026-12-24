@@ -1,17 +1,38 @@
-"""The title picture: the heroine under a cherry bough, and the name."""
+"""The title picture: the heroine on the hill above the town, and the name across the sky."""
 import math
 import os
 
 from flora import BUD, NEAR, PETALS, blossom, bough, leaf
-from lettering import ART, line, pixels
-from pixel import Art, dither, edge, ellipse
+from iso import limit
+from lettering import ART, pixels
+from pixel import BAYER, Art, Rng, colour, ellipse, grow
+from scenery import Town, cloud, heap, noise, ridge, sky
+from svg import Motion, bands
 
-W, H = 414, 268
-HX, HY = 247, 6          # where the heroine sprite sits
-DISC = (HX + 70, HY + 92, 90)
-
+W, H, HORIZON = 414, 296, 186
+HX, HY = 253, 70                 # where the heroine stands
 NAME = 'JAHSEH'
 LINES = ['AI agents · local LLM inference', '0→1 products']
+
+SKY = ([(0, '#2f62cc'), (.13, '#3a70da'), (.26, '#4a82e6'), (.39, '#6198f0'), (.51, '#7eb0f7'), (.62, '#9dc6fb'), (.73, '#bcd9fd'), (.83, '#d6e7fe'), (.92, '#eaf2ff'), (1, '#fbf6f4')],
+       [(0, '#0b0e2f'), (.13, '#10143c'), (.26, '#171a4b'), (.39, '#20215c'), (.51, '#2d296d'), (.62, '#3f337d'), (.73, '#573f8a'), (.83, '#754d92'), (.92, '#9a6093'), (1, '#c67f8e')])
+CLOUD = (['#86a5ea', '#9fbaf3', '#bcd0fa', '#d8e4fd', '#eff4ff', '#ffffff'], ['#26245f', '#332d73', '#443886', '#5a4898', '#7a60aa', '#a583bd'])
+HILLS = (['#a4bdf1', '#86a3e4'], ['#4c3a80', '#3a3274'])
+SEA = (['#d3e4fd', '#a6c4f9', '#86adf1', '#6f9aea'], ['#8c5c92', '#5d4689', '#40387c', '#302e6c'])
+LETTERS = (['#ffffff', '#f3f8ff', '#e3edff'], ['#ffffff', '#f4efff', '#dcd4f8'])
+SMALL = ('#1b2a72', '#f3edff')
+RIM = ({'0': '#4a5bb0', '1': '#4a5bb0', '2': '#5b6fc8', '3': '#7d8ff0', '4': '#5f7be8', '5': '#a583ea', 't': '#e0254b', 's': '#e0254b', 'q': '#f8566f', 'r': '#f8566f'},
+       {'0': '#8d7fd6', '1': '#8d7fd6', '2': '#9a8ce2', '3': '#b3a6f2', '4': '#8f93f0', '5': '#c79cf0', 't': '#ee6f8c', 's': '#ee6f8c', 'q': '#ff8ea0', 'r': '#ff8ea0', 'V': '#fff3e4', 'v': '#fff3e4', 'x': '#fff3e4'})
+
+# three tones for every surface in the town, from lit to shaded
+TOWN = ({'haze': '#cfe0fd', 'roof1': ('#6c83c6', '#5165ac', '#3c4c8e'), 'roof2': ('#d08a78', '#b26763', '#8c4a55'), 'roof3': ('#78a3a4', '#598790', '#45697b'),
+         'roof4': ('#9aa0c4', '#7a80ab', '#5f648f'), 'wall1': ('#fffaf0', '#ecebf6', '#c5c9e6'), 'wall2': ('#fdefdc', '#ead9d3', '#c2b3c6'), 'wall3': ('#eef3ff', '#d3ddf5', '#abb9e0'),
+         'glass': ('#8fb0ea', '#6f8fd0'), 'lamp': ('#ffe9b0', '#ffd98a', '#ffc86a'), 'flat': ('#e3e5f4', '#c3c7e2'), 'sakura': ('#fff0f4', '#ffd3df', '#f8aec6', '#dc8bb0'),
+         'green': ('#a5d0a8', '#7fb592', '#5c987f', '#477c70'), 'bark': ('#6b4a5e',), 'land': ('#c5d0e9',)},
+        {'haze': '#4b3d86', 'roof1': ('#3b4794', '#2c3578', '#1f265b'), 'roof2': ('#653d76', '#4d2e64', '#382150'), 'roof3': ('#345580', '#26406a', '#1b2f53'),
+         'roof4': ('#474a86', '#363970', '#272a58'), 'wall1': ('#6d6bb4', '#525098', '#3a3a78'), 'wall2': ('#75629f', '#594a86', '#40366b'), 'wall3': ('#5e6bb6', '#465299', '#323c79'),
+         'glass': ('#262b66', '#1f245a'), 'lamp': ('#ffe9a8', '#ffcd6e', '#ffab58'), 'flat': ('#4e5196', '#3a3d7c'), 'sakura': ('#e6aecb', '#bf87b7', '#8f61a0', '#654686'),
+         'green': ('#3f6a80', '#30536e', '#25415c', '#1c324c'), 'bark': ('#2a1f4a',), 'land': ('#2b2d62',)})
 
 
 def load(name):
@@ -24,96 +45,171 @@ def load(name):
     return {(x + dx, y + dy): ch for y, r in enumerate(rows) for x, ch in enumerate(r) if ch != '.'}
 
 
-def disc(c, night):
-    """Sun by day, moon by night: a flat circle that thins out towards the foot."""
-    cx, cy, r = DISC
-    for x, y in ellipse(cx, cy, r):
-        fade = 1 - (y - cy - 8) / 78
-        if fade >= 1 or dither(x, y) < fade:
-            c.fill({(x, y)}, 'D')
-    for x, y in ellipse(cx, cy, r):                 # lighter towards the upper left
-        d = math.hypot(x - cx + 34, y - cy + 34)
-        if d < 62 and dither(x, y) < (62 - d) / 34:
-            c.fill({(x, y)}, 'C')
-    if night:                                       # halo
-        for x, y in ellipse(cx, cy, r + 16) - ellipse(cx, cy, r):
-            d = math.hypot(x - cx, y - cy) - r
-            if y < cy + 40 and dither(x, y) < .30 * (1 - d / 16) * min(1, (cy + 40 - y) / 60):
-                c.fill({(x, y)}, 'D')
+def town(c, night):
+    rng, sea = Rng(11), SEA[night]
+    t = Town(c, W, H, HORIZON, TOWN[night], night, cx=170)
+
+    def coast(x):
+        return 545 + 34 * math.sin(x * .011 + 1) + 20 * noise(x * .02, 0, 5) - (120 if x > 105 else 0)
+
+    def canal(y):
+        return -34 + (y - 95) * .17 + 12 * math.sin(y * .016)
+
+    def where(x, y):
+        """The place on the ground seen through pixel (x, y)."""
+        far = t.f * (t.eye - 3) / (y + .5 - t.hz)
+        for _ in range(4):
+            far = t.f * (t.eye - t.ground(far)) / (y + .5 - t.hz)
+        return (x - t.cx) * far / t.f, far
+    for y in range(HORIZON, H):
+        for x in range(W):
+            d = y - HORIZON
+            c[x, y] = sea[0 if d < 2 else 1 if d < 5 else 2 if d < 11 else 3]
+            if d > 3:
+                gx, gy = where(x, y)
+                if gy < coast(gx):
+                    c[x, y] = t.haze('land', gy)
+                if gy < 545 and abs(gx - canal(gy)) < 4.5:
+                    c[x, y] = sea[1 if (x + y * 3) % 7 == 0 else 2]
+    for i in range(-50, 80):
+        for j in range(-20, 80):
+            if j % 3 == 2 or i % 7 == 6:                        # streets
+                continue
+            p, q = i * 12.5 + rng.uniform(-1, 1), j * 13 + rng.uniform(-1, 1)
+            x, y = p * t.cos - q * t.sin, 95 + p * t.sin + q * t.cos
+            if not 97 < y < coast(x) - 8 or abs(x - canal(y)) < 14 or abs(t.f * x / y + t.cx - W / 2) > W / 2 + 30:
+                continue
+            k = rng.uniform()
+            if k < .10:
+                t.tree(x, y, rng.uniform(3.4, 5), rng, rng.pick(['sakura', 'green', 'green']))
+            elif k < .16 and y > 150:
+                t.house(x, y, 11, 13, rng.uniform(12, 19), 'roof4', 'wall3', rng, 0, True)
+            else:
+                t.house(x, y, rng.uniform(7.5, 10), rng.uniform(8, 10.5), rng.pick([5.5, 6, 9.5]), rng.pick(['roof1', 'roof1', 'roof1', 'roof2', 'roof3', 'roof4']),
+                        rng.pick(['wall1', 'wall1', 'wall2', 'wall3']), rng, rng.range(0, 1))
+    for s in (-1, 1):                                            # cherry trees along the water
+        y = 100 + 5 * (s > 0)
+        while y < 540:
+            t.tree(canal(y) + s * rng.uniform(7.6, 9.6), y, rng.uniform(3.6, 5), rng)
+            y += rng.uniform(13, 18)
+    t.paint()
 
 
-def upper_bough(c):
-    d = math.radians
-    bough(c, [(-8, 47), (18, 41), (46, 30), (78, 27), (104, 19), (132, 18)], 9, 3.5)
-    bough(c, [(126, 18), (150, 12), (172, 14), (196, 8)], 3.4, 1.6)
-    bough(c, [(60, 28), (74, 40), (94, 47), (112, 58)], 3.6, 1.6)
-    bough(c, [(100, 20), (110, 9), (124, -6)], 3.6, 2.4)
-    bough(c, [(24, 38), (32, 56), (28, 74)], 3.2, 1.4)
-    for a in ((60, 28, 24, d(250)), (92, 46, 20, d(75)), (150, 13, 20, d(60)), (30, 62, 19, d(20)), (196, 8, 17, d(-25)), (14, 42, 20, d(120)), (118, 60, 17, d(35))):
-        leaf(c, *a)
-    # stems and buds
-    for pts, (bx, by) in (([(112, 58), (118, 66), (119, 74)], (117, 73)), ([(172, 14), (176, 24), (175, 32)], (173, 31)), ([(28, 72), (33, 80), (32, 87)], (30, 86)),
-                          ([(140, 16), (138, 28), (141, 37)], (139, 36))):
-        c.line(pts, 'l')
-        c.sprite(bx, by, BUD[::-1])
-    for a in ((8, 22, 14, d(-70), .8, d(-30), True), (128, 2, 13, d(-20), .8, d(40), True), (184, 16, 9, d(-50), .75, d(20), True), (84, 50, 9, d(-100), .7, d(-40), True)):
-        blossom(c, *a)
-    for a in ((42, 21, 18, d(-84)), (82, 12, 16, d(-52)), (18, 53, 15, d(-110)), (100, 38, 15, d(-76)), (151, 17, 14, d(-96)), (64, 44, 12, d(-60)), (119, 26, 10, d(-90)),
-              (42, 66, 9, d(-80)), (168, 5, 9, d(-70)), (201, 9, 8, d(-90))):
-        blossom(c, *a)
+def ferry(c, x, y, night):
+    hull, deck, light = ('#ffffff', '#5f7fcc', '#33488f') if not night else ('#6a5a9a', '#ffd98a', '#2a2660')
+    for i in range(11):
+        c[x + i, y] = light
+        if 1 <= i <= 9:
+            c[x + i, y - 1] = hull
+        if 2 <= i <= 7:
+            c[x + i, y - 2] = deck if i % 2 else hull
+        if 3 <= i <= 6:
+            c[x + i, y - 3] = hull
 
 
-def lower_bough(c):
-    """The flowering branch in front of her; it closes the picture at the foot."""
-    d = math.radians
-    bough(c, [(424, 238), (396, 247), (366, 250), (330, 252), (296, 249), (262, 254), (232, 250), (204, 255), (176, 251), (152, 256)], 9, 1.4)
-    bough(c, [(300, 250), (280, 240), (262, 238), (246, 230)], 3, 1.5)
-    for a in ((232, 250, 22, d(150)), (262, 238, 19, d(235)), (324, 250, 20, d(70)), (384, 246, 21, d(100)), (206, 254, 17, d(190)), (284, 252, 19, d(100)), (404, 240, 18, d(-60)), (180, 252, 15, d(-40))):
-        leaf(c, *a)
-    for a in ((352, 257, 12, d(-20), .8, d(20), True), (300, 256, 12, d(-60), .8, d(-20), True), (404, 254, 13, d(-60), .8, d(30), True), (256, 252, 11, d(-30), .75, d(-10), True)):
-        blossom(c, *a)
-    for a in ((386, 246, 17, d(-80)), (326, 250, 16, d(-100)), (276, 249, 15, d(-64)), (412, 232, 14, d(-90)), (358, 243, 12, d(-70)), (302, 243, 11, d(-88)), (241, 243, 11, d(-96)),
-              (218, 251, 9, d(-70)), (197, 255, 7, d(-90))):
-        blossom(c, *a)
-    for pts, (bx, by) in (([(246, 230), (240, 224), (239, 219)], (236, 214)), ([(170, 252), (164, 247), (162, 242)], (159, 237)), ([(152, 256), (147, 253), (143, 252)], (139, 247))):
-        c.line(pts, 'l')
-        c.sprite(bx, by, BUD)
+def branch(night):
+    """The flowering bough that crosses in front of her."""
+    a, d = Art(W + 20, H + 30), math.radians
+    bough(a, [(428, 250), (404, 266), (378, 276), (346, 283), (312, 282), (284, 286), (258, 282), (236, 285)], 9, 1.4)
+    bough(a, [(312, 281), (298, 272), (286, 266), (277, 256)], 3, 1.4)
+    for k in ((258, 282, 18, d(150)), (286, 266, 16, d(230)), (352, 282, 19, d(70)), (396, 270, 19, d(-50)), (300, 284, 17, d(100))):
+        leaf(a, *k)
+    for k in ((372, 291, 12, d(-20), .8, d(20), True), (334, 291, 11, d(-60), .8, d(-20), True), (412, 282, 13, d(-60), .8, d(30), True)):
+        blossom(a, *k)
+    for k in ((397, 271, 16, d(-80)), (355, 283, 14, d(-100)), (310, 280, 13, d(-64)), (415, 252, 13, d(-90)), (378, 270, 10, d(-70)), (333, 280, 10, d(-88)), (285, 284, 10, d(-96)), (262, 282, 8, d(-70))):
+        blossom(a, *k)
+    for pts, (bx, by) in (([(277, 256), (274, 251), (273, 246)], (271, 241)), ([(236, 285), (231, 282), (227, 281)], (223, 276))):
+        a.line(pts, 'l')
+        a.sprite(bx, by, BUD)
+    return {p: colour(ch, night) for p, ch in a.g.items() if p[0] < W and p[1] < H}
 
 
-def lettering(c):
-    c.fill(pixels(NAME, 'name', 10, 156), 'A')
-    for k, words in enumerate(LINES):
-        line(c, words, 'lead', 13, 183 + 17 * k, 'B', 'left', 'K')
+def corner(y):
+    """How far row y stays away from the sides: the panel has rounded corners."""
+    k = min(y, H - 1 - y)
+    return (7, 5, 3, 2, 2, 1, 1)[k] if k < 7 else 0
 
 
-def compose(night=False):
-    c = Art(W, H)
-    disc(c, night)
-    upper_bough(c)
+def trim(px):
+    return {(x, y): c for (x, y), c in px.items() if 0 <= y < H and corner(y) <= x < W - corner(y)}
 
-    front = Art(W, H)
-    lower_bough(front)
-    foot = {}
-    for x, y in front.g:
-        foot[x] = max(foot.get(x, 0), y)
-    girl = {(x + HX, y + HY): ch for (x, y), ch in load('heroine.txt').items()}
-    for (x, y), ch in girl.items():
-        if y < foot.get(x, H) - 5:                # nothing of her shows below the blossom
-            c.fill({(x, y)}, ch)
-    if night:                                    # rim of moonlight where dark hair meets the page
-        cx, cy, r = DISC
-        body = set(girl)
-        rim = {p for p in edge(body) if girl[p] in '0123456t' and math.hypot(p[0] - cx, p[1] - cy) > r - 2}
-        c.fill(rim, 'x')
-    c.paste(front)
 
-    c.act(lambda a, f: lettering(a), [(0, 1)])
-    # she blinks; everything else that moves is petals
-    lids = {(x + HX, y + HY): ch for (x, y), ch in load('heroine-blink.txt').items()}
-    c.act(lambda a, f: a.g.update(lids if f else {}), [(0, 3.4), (1, .14), (0, 2.9), (1, .11), (0, .17), (1, .11), (0, 1.8)])
-    for i, (x, y, k) in enumerate(((205, 66, 0), (152, 84, 1), (96, 95, 3), (60, 101, 6), (226, 206, 2), (118, 222, 0), (74, 232, 5), (30, 222, 3), (192, 224, 6), (100, 246, 1), (16, 247, 7), (232, 96, 7))):
-        c.petal(PETALS[k], x, y, 15 + i * 7 % 6, i * 5.3 % 16)
-    for i, (x, y, k) in enumerate(((222, 82, 0), (50, 238, 1), (134, 212, 2), (224, 172, 3))):
-        c.petal(NEAR[k], x, y, 9 + i, i * 2.7)
+def backdrop(night):
+    """Everything behind her except the sky itself."""
+    c, rng = {}, Rng(29)
+    tones = CLOUD[night]
+    if night:
+        for _ in range(130):
+            x, y = rng.range(2, W - 3), int(rng.uniform() ** 1.4 * 150) + 2
+            if 14 < x < 244 and 84 < y < 122:                    # not among the words
+                continue
+            c[x, y] = rng.pick(['#4b4c92', '#6f6db4', '#a8a4e0', '#f3edff'])
+        mx, my, r = 222, 133, 15
+        for x, y in ellipse(mx, my, r + 9):
+            k = math.hypot(x - mx, y - my)
+            if k <= r:
+                c[x, y] = '#fff3d6' if noise(x * .17, y * .17, 4) < .62 or k > r - 2 else '#f6dcb8'
+            elif (BAYER[y % 8][x % 8] + .5) / 64 < .5 * (1 - (k - r) / 9):
+                c[x, y] = '#5d4a8f'
+    cloud(c, W, H, heap(176, HORIZON + 6, 214, 74, Rng(5), 130), tones, seed=3)
+    cloud(c, W, H, heap(392, HORIZON + 6, 120, 66, Rng(6), 70), tones, seed=8)
+    cloud(c, W, H, heap(26, HORIZON + 5, 170, 56, Rng(9), 90), tones, seed=9)
+    ridge(c, W, HORIZON + 1, 19, .02, 4, HILLS[night][0])
+    ridge(c, W, HORIZON + 1, 10, .035, 9, HILLS[night][1])
+    town(c, night)
     return c
 
+
+def sparkle(c, night, turn):
+    """Light on the water; `turn` picks one of two patterns."""
+    out, sea = {}, SEA[night]
+    for y in range(HORIZON, HORIZON + 26):
+        d = y - HORIZON
+        for x in range(150, 262):
+            near = 1 - abs(x - 214) / (10 + d * 1.6)
+            if c.get((x, y)) in sea and near > 0 and noise(x * .22, y * 1.7, 21 + turn * 5) < near * .72:
+                out[x, y] = ('#ffffff' if d > 6 or near > .6 else '#e6f0ff') if not night else ('#ffdcae' if near > .55 else '#d29aa8')
+    return out
+
+
+def heroine(night):
+    """Her pixels, and the ones that change when she blinks."""
+    front = {(x + HX, y + HY): ch for (x, y), ch in load('heroine.txt').items() if x + HX < W and y + HY < H}
+    c = {p: colour(ch, night) for p, ch in front.items()}
+    for (x, y), ch in front.items():                             # light along the side that faces the sky
+        if x - HX <= 96 and not ((x - 1, y) in front and (x - 1, y - 1) in front) and ch in RIM[night] and not (ch in 'Vvx' and y - HY > 48):
+            c[x, y] = RIM[night][ch]
+    shut = {(x + HX, y + HY): colour(ch, night) for (x, y), ch in load('heroine-blink.txt').items()}
+    return c, {p: v for p, v in shut.items() if c.get(p) != v}
+
+
+def compose(night):
+    """The sky as markup, the picture in front of it, and what moves."""
+    back = backdrop(night)
+    light = [sparkle(back, night, k) for k in (0, 1)]
+    calm = {p: back[p] for p in set(light[0]) | set(light[1])}
+    c = limit(back, 72)
+    her, shut = heroine(night)
+    clear = grow(set(her), 2)
+    for x, y in pixels(NAME, 'name', 18, 79):
+        if (x, y) not in clear:
+            k = (y - 11) / 68 * 2.2 - .3 + (BAYER[y % 4 * 2][x % 4 * 2] // 4 / 16 - .5) * 1.1
+            c[x, y] = LETTERS[night][max(0, min(2, round(k)))]
+    for k, words in enumerate(LINES):
+        c.update({p: SMALL[night] for p in pixels(words, 'body', 20, 97 + k * 14)})
+    c.update(light[0])
+    m = Motion()
+    m.over({**calm, **light[1]}, [(0, 1.1), (1, 1.1)])
+    ship = {}
+    ferry(ship, 0, 0, night)
+    m.path(ship, [(k / 90, k - 60, 0, 1) for k in range(91)], 270, 90, (124, HORIZON + 6))
+    if night:
+        for k, (x, y) in enumerate(((143, 7), (262, 12), (246, 98), (404, 100))):      # a few bright stars
+            m.over({(x, y): '#ffffff', (x - 1, y): '#a8a4e0', (x + 1, y): '#a8a4e0', (x, y - 1): '#a8a4e0', (x, y + 1): '#a8a4e0'}, [(1, 2.6 + k * .7), (0, .5 + k * .2)], k)
+    m.still(trim(her))
+    m.over(shut, [(0, 4.4), (1, .16), (0, 3.1), (1, .14), (0, .2), (1, .14)], 2)
+    m.still(trim(branch(night)))
+    for k, (x, y, s, d) in enumerate(((66, 150, 15, 0), (148, 214, 17, 6), (214, 168, 14, 3), (26, 226, 16, 11), (300, 208, 15, 8), (388, 176, 18, 2), (108, 256, 13, 9))):
+        rows = (NEAR if k in (1, 5) else PETALS)[k % 4]
+        m.petal({(i, j): colour(ch, night) for j, r in enumerate(rows) for i, ch in enumerate(r) if ch != '.'}, x, y, s, d)
+    return bands(sky(0, HORIZON, SKY[night]), W, corner), trim(c), m
