@@ -1,7 +1,7 @@
 """Cherry blossom, boughs and petals, grown from a few parameters."""
 import math
 
-from pixel import dither, edge, ellipse, poly, spline, stroke
+from pixel import circle, dither, edge, poly, spline, stroke
 
 # Outline of one petal: angle from its axis (degrees) -> share of the radius.
 # The dip at zero is the notch that makes it a cherry petal.
@@ -76,13 +76,13 @@ PETALS = [  # single petals seen at different turns
 
 def bough(c, pts, w0, w1):
     """Tapering branch: lit on top, dark below, with a few rings of bark."""
-    path = spline(pts, False, 14)
+    path = spline(pts, 14)
     n = len(path)
     under, core, lit = set(), set(), set()
     for i, (x, y) in enumerate(path):
         w = w0 + (w1 - w0) * i / (n - 1)
         wob = .35 * math.sin(i * .9) if w > 2.2 else 0
-        d = ellipse(x, y, max(.8, w / 2 + wob))
+        d = circle(x, y, max(.8, w / 2 + wob))
         core |= d
         under |= {(a, b) for a, b in d if b - y > w * .16}
         lit |= {(a, b) for a, b in d if b - y < -w * .24}

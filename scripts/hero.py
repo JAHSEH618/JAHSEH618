@@ -3,9 +3,8 @@ import math
 import os
 
 from flora import BUD, NEAR, PETALS, blossom, bough, leaf
-from iso import limit
 from lettering import ART, pixels
-from pixel import BAYER, Art, Rng, colour, ellipse, grow
+from pixel import BAYER, Art, Rng, circle, colour, grow, limit
 from scenery import Town, cloud, heap, noise, ridge, sky
 from svg import Motion, bands
 
@@ -145,7 +144,7 @@ def backdrop(night):
                 continue
             c[x, y] = rng.pick(['#4b4c92', '#6f6db4', '#a8a4e0', '#f3edff'])
         mx, my, r = 222, 133, 15
-        for x, y in ellipse(mx, my, r + 9):
+        for x, y in circle(mx, my, r + 9):
             k = math.hypot(x - mx, y - my)
             if k <= r:
                 c[x, y] = '#fff3d6' if noise(x * .17, y * .17, 4) < .62 or k > r - 2 else '#f6dcb8'

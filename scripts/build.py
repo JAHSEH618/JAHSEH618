@@ -3,49 +3,46 @@
 
     python3 scripts/build.py
 
-Standard library only. The town of contributions is the exception: it depends on
-live data, so .github/workflows/town.yml draws it with town.py.
+Standard library only. The year of contributions is the exception: it depends on
+live data, so .github/workflows/year.yml draws it with year.py.
 """
 import os
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 
-import cards
 import hero
+import plates
 import svg
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets')
 
-TITLES = {
-    'hero': '%s: %s, %s' % (hero.NAME, *hero.LINES),
-    'clappaw': 'ClapPaw',
-    'shopify': 'Shopify Apps',
-    'meeting': 'meeting',
-    'bid': 'bid',
-    'flow-kit': 'flow-kit',
-    'repositories': 'All repositories',
-    'x': '@JahsehLiu on X',
-    'stack-1': ', '.join(cards.TOOLS[0]),
-    'stack-2': ', '.join(cards.TOOLS[1]),
-}
+
+def cover(night):
+    under, px, motion = hero.compose(night)
+    return svg.document(hero.W, hero.H, '%s: %s, %s' % (hero.NAME, *hero.LINES), px, motion, under)
+
+
+# file name: how to draw it by night or by day
+PICTURES = {'hero': cover}
+for key in plates.FLAGSHIPS:
+    PICTURES[key] = partial(plates.flagship, key)
+    PICTURES[key + '-title'] = partial(plates.title, key)
+    PICTURES[key + '-state'] = partial(plates.state, key)
+    PICTURES[key + '-1'] = partial(plates.column, key, 0)
+    PICTURES[key + '-2'] = partial(plates.column, key, 1)
+PICTURES.update((key, partial(plates.view, key)) for key in plates.VIEWS)
+PICTURES.update({'stack-1': partial(plates.stack, 0), 'stack-2': partial(plates.stack, 1)})
+PICTURES.update((key, partial(plates.link, key)) for key in plates.LINKS)
 
 
 def draw(job):
     name, night = job
-    if name == 'hero':
-        under, px, motion = hero.compose(night)
-        return svg.document(hero.W, hero.H, TITLES[name], px, motion, under)
-    if name.startswith('stack'):
-        w, h, px, motion = cards.stack(int(name[-1]) - 1, night)
-    elif name in cards.LINKS:
-        w, h, px, motion = cards.link(name, night)
-    else:
-        w, h, px, motion = cards.project(name, night)
-    return svg.document(w, h, TITLES[name], px, motion)
+    return PICTURES[name](night)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(name, night) for name in TITLES for night in (False, True)]
+    jobs = [(name, night) for name in PICTURES for night in (False, True)]
     with ProcessPoolExecutor() as pool:
         pictures = list(pool.map(draw, jobs))
     for old in os.listdir(OUT):

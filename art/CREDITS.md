@@ -6,15 +6,15 @@ repository. The character is after Megumi Kato from *Saekano: How to Raise a Bor
 Girlfriend*, © Fumiaki Maruto, Kurehito Misaki / KADOKAWA. This page is not
 affiliated with or endorsed by them.
 
-**The lettering** (`glyphs.json`) is a set of bitmaps read off two pixel typefaces, both
+**The lettering** (`glyphs.json`) is a set of bitmaps read off two typefaces, both
 under the [SIL Open Font License 1.1](https://openfontlicense.org):
 
-- **Redaction** (the name and the titles), © 2019
-  [The Redaction Project Authors](https://github.com/jeremymickel/Redaction)
+- **Redaction**, © 2019
+  [The Redaction Project Authors](https://github.com/jeremymickel/Redaction):
+  Regular for the name, and the cuts called 20 and 35 for the titles and the smaller names.
+  The letters and figures that titles and names are set in are redrawn after it pixel by
+  pixel, with a joined *fl* of our own, and some pairs are spaced by hand.
 - **Departure Mono** (everything else), © 2022–2024
   [Helena Zhang](https://departuremono.com)
-
-**The marks on the lanterns** are simplified drawings of each project's own logo, used
-only to name the tool, as is the X on the pillar box. They belong to their owners.
 
 Everything else is drawn by the code in `scripts/`.
