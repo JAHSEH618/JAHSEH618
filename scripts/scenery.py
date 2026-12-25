@@ -132,8 +132,14 @@ def glitter(c, y0, y1, cx, inks, seed, wide=6, grow=.9):
 
 
 def stars(c, w, y1, n, rng, inks):
+    """Stars, fewer the lower down and none below y1. One that would touch another is left out, and one that would nick
+    the edge of the panel: its first two rows and its rounded corners stay clear."""
+    taken = set()
     for _ in range(n):
-        c[rng.range(1, w - 2), int(rng.uniform() ** 1.4 * y1)] = rng.pick(inks)
+        ink, x, y = rng.pick(inks), rng.range(1, w - 2), int(rng.uniform() ** 1.4 * y1)
+        if y > 1 and y + min(x, w - 1 - x) > 7 and (x, y) not in taken:
+            c[x, y] = ink
+            taken |= {(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)}
 
 
 def disc(c, cx, cy, r, inks, halo, much, reach=9):

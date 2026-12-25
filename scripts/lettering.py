@@ -1,6 +1,7 @@
 """Bitmap lettering. art/glyphs.json holds each glyph as
 [advance, x offset, y offset from the baseline, row bits in hex..., width],
-and the pairs a typeface sets closer or wider, run together under the pixels to add."""
+and the pairs a typeface sets closer or wider, run together under the pixels to add.
+At title and head size only the letters now in use are redrawn: redraw a new one before setting it."""
 import json
 import os
 

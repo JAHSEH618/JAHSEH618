@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The last year of contributions: the town seen from the water at blue hour.
+"""The last year of contributions: the town seen from the water, by day at blue hour, by night after moonset.
 
     GITHUB_TOKEN=... python3 scripts/year.py <login> <day.svg> <night.svg>
     CALENDAR_JSON=saved.json python3 scripts/year.py <login> <day.svg> <night.svg>
 
 Every day is a window on the hillside, weeks from left to right and Sunday at the top, larger and
-brighter the more was done. Every week lays its light on the water, longer the busier it was. The
-red light at the harbour mouth stands where the year has got to: today.
+brighter the more was done. Every week lays its light on the water, longer the busier it was, and a
+faint one if nothing was done. The red light at the harbour mouth stands where the year has got to: today.
 Run daily by .github/workflows/year.yml. Standard library only.
 """
 import datetime
@@ -21,14 +21,14 @@ import urllib.error
 import urllib.request
 
 import svg
-from pixel import Rng, limit
+from pixel import Rng, circle, limit
 from plates import AIR, DROP, FIRST, FULL, GAP, HALF, INK, LINE, LONGEST, RULE, SOFT, frame, rule, write
 from scenery import blend, crown, noise, sky, stars
 from stills import FLASH
 
 W, H, HORIZON = FULL, 192, 120
 STEP, ROW, TOP, LAST = 7, 8, 58, 391      # a week is this wide, a day this high; the first Sunday, the last week's edge
-REACH = 40                                # how far the busiest week shines over the water: not quite to the pale swell, where it would be lost
+REACH = 35                                # how far the busiest week shines over the water: not quite to the pale swell, where it would be lost
 MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 LEVELS = ['NONE', 'FIRST_QUARTILE', 'SECOND_QUARTILE', 'THIRD_QUARTILE', 'FOURTH_QUARTILE']
 
@@ -46,29 +46,30 @@ PLAN = '''
 '''.split()
 SLOPE = '666666666655544443332221111000000011122233344445555555555555'      # how low the terraces lie; no house stands across a step
 
-# seven bands, narrower towards the crest; the stops lie so that one dithered row parts each from the next
+# seven bands, narrower towards the crest; the stops lie so that one dithered row parts each from the next.
+# By night the last two are one, for the row between them would run along the treetops
 SKY = [list(zip((0, .04, .24, .44, .56, .68, .80, .92), inks)) for inks in (
     ('#3f51a8', '#3f51a8', '#5f68ba', '#8a7dc6', '#b893ca', '#dfabc4', '#f8c8c0', '#ffe6cf'),
-    ('#0b0e2f', '#0b0e2f', '#131a47', '#222c62', '#3d4683', '#6c6299', '#ab84a2', '#efb6a4'))]
-RANGE = (('#9a88c8', '#ab97cd'), ('#383f80', '#434a8a'))
+    ('#0b0e2f', '#0b0e2f', '#121844', '#1c2357', '#282f69', '#363d78', '#464b88', '#464b88'))]
+RANGE = (('#9a88c8', '#ab97cd'), ('#282e67', '#2d346d'))
 # what the town is made of, by day and by night, each as a pair: up by the crest, where there is still light
 # in the air, and down by the water. Its own contrasts are low, so that the windows are what one sees
-RIDGE = (('#8a80c6', '#454695'), ('#444c90', '#21275c'))
-ROOF = (('#7971bc', '#383a89'), ('#353d7c', '#191d4c'))
-SHADE = (('#5b56a6', '#252666'), ('#1e2458', '#0b0d29'))
-WALL = (('#6964b3', '#2e2f77'), ('#2b3270', '#12153c'))
-SIDE = (('#5e5aaa', '#28296d'), ('#242a65', '#0f1234'))
+RIDGE = (('#8a80c6', '#454695'), ('#3e4789', '#21275c'))
+ROOF = (('#7971bc', '#383a89'), ('#2f3875', '#191d4c'))
+SHADE = (('#5b56a6', '#252666'), ('#1a2051', '#0b0d29'))
+WALL = (('#6964b3', '#2e2f77'), ('#262e69', '#12153c'))
+SIDE = (('#5e5aaa', '#28296d'), ('#20265e', '#0f1234'))
 TILES = ((None, '#c08aa8', '#6fa2b8'), (None, '#7a4a78', '#3a6c8c'))           # some roofs have these laid over them,
 PLASTER = ((None, '#8f8ad6', '#8a5aa4'), (None, '#4a5296', '#4a3470'))         # and some fronts these
-WOOD = ([('#504c9e', '#23246a'), ('#5854a5', '#2a2c74'), ('#6460ad', '#34367f')], [('#1b2154', '#0a0d2a'), ('#20265a', '#0d1031'), ('#282e64', '#13173b')])
-SAKURA = (['#4c4190', '#66529c', '#8268aa', '#a283b8'], ['#231f54', '#332c68', '#473c7c', '#5f5190'])
+WOOD = ([('#504c9e', '#23246a'), ('#5854a5', '#2a2c74'), ('#6460ad', '#34367f')], [('#151a48', '#0a0d2a'), ('#1a1f4f', '#0d1031'), ('#202557', '#13173b')])
+SAKURA = (['#4c4190', '#66529c', '#8268aa', '#a283b8'], ['#1e1c4e', '#2c275f', '#3c3570', '#504580'])
 LAMP = (('#a9b0ee', '#ee9a68', '#ffc470', '#ffe2a0', '#fffaf0'), ('#5a66ac', '#d98a5a', '#ffbd66', '#ffdf98', '#fffaf0'))
 DEEP = (('#383a86', '#2c2e74', '#262867'), ('#141945', '#0d1133', '#0a0d2a'))
-WET = (('#a78bca', '#8f80c8', '#7d76c4', '#6b6dbf', '#5d65b8', '#4f5cb0'), ('#5f5a96', '#4a4c86', '#343c78', '#28316a', '#1d265a', '#141c4e'))
+WET = (('#a78bca', '#8f80c8', '#7d76c4', '#6b6dbf', '#5d65b8', '#4f5cb0'), ('#40457e', '#353b74', '#2b3269', '#22295e', '#1a2154', '#141a49'))
 
-# the red light: its colours by the letters it is drawn with below, and what it turns to as it flashes
+# the red light: its colours by the letters it is drawn with below, and what it turns the air and the water to
 RED = ({'h': '#f8566f', 'r': '#e0254b', 'd': '#8b1239', 'G': '#fff5e2', 'g': '#ffd9d2'}, {'h': '#e04a6a', 'r': '#c42a52', 'd': '#741840', 'G': '#fff5e2', 'g': '#ffd9d2'})
-FLARE = ('#ff5a78', '#f0587c')
+FLARE = '#f8566f'
 LIGHT = '..hr.. .hrrd. .GGgg. .GGgg. hrrrdd .hrrd. .hrrd. .hrrd. .hrrd. .hrrd. .hrrd. .hrrd. .hrrd. hrrrdd hrrrdd hrrrdd hrrrdd hrrrdd hrrrdd hrrrdd'.split()
 
 QUERY = '''query($login: String!) {
@@ -205,11 +206,13 @@ def hillside(c, night):
 
 # ── the water ────────────────────────────────────────────────────────────────
 def calm(row, least):
-    """A row of the water without any stroke shorter than `least`."""
-    out = []
-    for tone, run in itertools.groupby(row):
-        run = len(list(run))
-        out += [tone if run >= least or not out else out[-1]] * run
+    """A row of the water without any stroke shorter than `least`: such a one goes with the one before it, or at the
+    edge of the picture with the first that is long enough."""
+    runs, out = [(tone, len(list(run))) for tone, run in itertools.groupby(row)], []
+    tone = next(tone for tone, run in runs if run >= least)
+    for own, run in runs:
+        tone = own if run >= least else tone
+        out += [tone] * run
     return out
 
 
@@ -224,18 +227,28 @@ def water(c, night):
         c.update(((x, y), tone) for x, tone in enumerate(calm(row, 6 + d // 10)))
 
 
-def gleam(x, n, inks, y=HORIZON):
-    """Light lying on the water under column x, n rows long: dashes that part, narrow and sway as they come
-    nearer. They keep within six columns, so that every week is a light of its own."""
-    out, d, k = {}, 1, 0
-    while d <= max(1, n):
+def dashes(x, n):
+    """How light lies on the water under column x: dashes that part, narrow and sway as they come nearer, each as
+    its row, its first column, its width and how far down the light it is. The last lies on row n, so that a busier
+    week never looks the shorter one; and they keep within six columns, so that every week is a light of its own."""
+    d, k = 1, 0
+    while True:
         u = d / max(n, 5)
         wide = max(1, round((3.6 + min(2, n / 12)) * (1 - u) ** .6 - k % 2 * (1.2 + noise(x * .4, k * .7, 11))))
         sway = (noise(x * .06, d * .23, 3) - .5) * 4 * min(1, d / 9) + (noise(x * .9, k * 2.3, 9) - .5) * 2.4
-        left = max(-2, min(4 - wide, round(sway - (wide - 2) / 2)))
+        yield d, x + max(-2, min(4 - wide, round(sway - (wide - 2) / 2))), wide, u
+        if d >= n:
+            return
+        step = (2 if d < 14 + n * .1 else 3 if d < 32 else 4) + (noise(x * .09, d * .7, 5) > .64) - (d < 14 and noise(x * .37, k * 1.3, 15) > .72)
+        d, k = n if n - d < step + 2 else d + step, k + 1
+
+
+def gleam(x, n, inks, y=HORIZON):
+    """The light of a lamp on the water, from its brightest ink to its dullest."""
+    out = {}
+    for d, left, wide, u in dashes(x, n):
         tone = 0 if u < .3 and n > 10 else 1 if u < .62 else 2
-        out.update(((x + left + i, y + d), inks[min(2, tone + (wide > 3 and i in (0, wide - 1)))]) for i in range(wide))
-        d, k = d + (2 if d < 14 + n * .1 else 3 if d < 32 else 4) + (noise(x * .09, d * .7, 5) > .64) - (d < 14 and noise(x * .37, k * 1.3, 15) > .72), k + 1
+        out.update(((left + i, y + d), inks[min(2, tone + (wide > 3 and i in (0, wide - 1)))]) for i in range(wide))
     return out
 
 
@@ -254,23 +267,18 @@ def window(c, x, y, n, night):
     return out
 
 
-def glow(c, x, y, ink, reach, much):
-    """Red in the air around the lamp, whose middle lies between columns x and x + 1: whole near it, then dots."""
-    out = {}
-    for p in range(-reach, reach + 2):
-        for q in range(-reach, reach + 1):
-            u, v = p - 1 if p > 0 else -p, abs(q)
-            r = math.hypot(u + .5, v) / reach
-            if y + q < HORIZON and (x + p, y + q) in c and r < 1 and (r < .42 or r < .74 and (u + v) % 2 == 0 or u % 2 == v % 2 == 0):
-                out[x + p, y + q] = blend(c[x + p, y + q], ink, much * (1 if r < .42 else .7 if r < .74 else .45))
-    return out
+def haze(c, lamp, r):
+    """The glow in the air around the red light, as pixels to lay over `c`: its colour mixed into what is there in four
+    flat steps, each half as strong as the one inside it."""
+    return {p: blend(c[p], FLARE, .5 ** int(math.dist(p, lamp) / r * 4)) for p in circle(*lamp, r) if p in c}
 
 
 def scene(weeks, night):
     """The panel, and what moves in it."""
     c, first = {}, LAST - STEP * len(weeks)
-    if night:
-        stars(c, W, 34, 40, Rng(418), ['#2a3570', '#4a5594', '#c9cdf0'])
+    if night:                                                  # none lies on a seam of the sky; the faint ones are lost in the haze over the hills
+        stars(c, W, 24, 30, Rng(48125834), ['#39437f', '#6068ac'])
+        stars(c, W, 37, 12, Rng(217782805), ['#dfe2fb'])
     for x in range(W):                                         # a farther range
         top = 50 - 17 * math.exp(-((x - 60) / 80) ** 2) - 12 * math.exp(-((x - 400) / 50) ** 2) - 5 * noise(x * .04, 0, 9)
         c.update(((x, y), RANGE[night][y > 46]) for y in range(int(top), 60))
@@ -287,22 +295,26 @@ def scene(weeks, night):
         busy[x] = sum(map(work, week['contributionDays']))
     c.update(lit)
     most = max([12, *busy.values()])                           # so that a handful of days does not flood the bay
-    _, amber, gold, pale, _ = LAMP[night]
+    pane, amber, gold, pale, _ = LAMP[night]
     for x, n in busy.items():
         if n:
             c.update(gleam(x, round(3 + (REACH - 3) * (n / most) ** .6), (pale, gold, amber)))      # small weeks still show beside a great one
+        else:                                                  # the dark windows of a week without work shine too, but faintly
+            for d, left, wide, u in dashes(x, 3):
+                c.update(((left + i, HORIZON + d), blend(DEEP[night][1], pane, .7 - .5 * u)) for i in range(wide))
 
     for x in range(LAST - 1, W):                               # the breakwater, and the light on its end
         for q, tone in enumerate((down(RIDGE[night], .35), *[down(WALL[night], 1)] * 3, DEEP[night][2])):
             c[x, HORIZON + 1 + q] = tone
     x, y, red = LAST + 2, HORIZON + 2 - len(LIGHT), RED[night]
     tower = {(x + i, y + q): red[ch] for q, row in enumerate(LIGHT) for i, ch in enumerate(row) if ch != '.'}
-    path = gleam(x + 2, 30, (red['r'], red['r'], blend(red['r'], DEEP[night][1], .35)), HORIZON + 5)
+    path = gleam(x + 2, 32, (red['r'], red['r'], blend(red['r'], DEEP[night][1], .35)), HORIZON + 5)
     c.update({**tower, **path})
-    lit.update(tower)                                          # what the red in the air leaves alone
-    flash = {p: v for p, v in glow(c, x + 2, y + 3, FLARE[night], 13, .8).items() if p not in lit}
-    c.update((p, v) for p, v in glow(c, x + 2, y + 3, red['r'], 9, .5).items() if p not in lit)
-    return c, {**flash, **dict.fromkeys(path, FLARE[night])}
+    lamp = x + 2.5, y + 2.5                                    # the middle of its glass
+    air = {p: v for p, v in c.items() if p[1] < HORIZON and p not in lit and p not in tower}      # lit windows shine through it
+    flash = {**haze(air, lamp, 12), **dict.fromkeys(path, FLARE), **{p: '#ffffff' for p, v in tower.items() if v in (red['G'], red['g'])}}
+    c.update(haze(air, lamp, 6))
+    return c, flash
 
 
 # ── the page ─────────────────────────────────────────────────────────────────

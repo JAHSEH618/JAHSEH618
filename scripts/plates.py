@@ -5,14 +5,14 @@ small stills share its width with gutters of 6. Type starts where its picture st
 sizes: titles 35 high, names 20, text 8. Names are printed in ink and what is said of them in soft; red
 is a way on. Only the stills have a ground of their own, so the page may have any colour.
 
-A row is several pictures that touch. Where they do not fit side by side, as on a phone, they fall under
-one another on the same left edge, and the narrow ones are scaled down less and stay readable.
+A row is several pictures that touch, and it shrinks with the page as one. On a phone they stand under one another
+on the same left edge, and a half is as wide as the page: names and text come out twice as large against the
+stills, and stay readable. What has to be drawn otherwise for that has a second cut.
 """
 import stills
 from lettering import pixels
-from svg import Motion, document
+from svg import INK, MARK, RULE, SOFT, Motion, document, printed
 
-INK, SOFT, RULE, MARK = ('#1e1e49', '#f4efff'), ('#625b8c', '#a9a1d3'), ('#d5cfe9', '#3f3e70'), ('#e0254b', '#ff6f8c')
 FULL, HALF = 414, 207
 PANEL, GUTTER = 134, 6                    # the three small stills
 VALUE = 84                                # where the second column of a table starts
@@ -36,6 +36,7 @@ VIEWS = {
     'flow-kit': (stills.homeward, ('Multi-agent', 'workflow')),
 }
 TOOLS = [('TypeScript', 'Python'), ('PyTorch', 'MLX')], [('LangGraph', 'FastAPI'), ('Postgres', 'Flutter')]
+LISTS = 'shopify', 'stack'                # where both tables are one list
 LINKS = {'x': ('@JahsehLiu', 'on X'), 'repositories': ('All repositories', 'on GitHub')}
 
 
@@ -94,47 +95,57 @@ def table(c, lines, y, night, tones=(INK, SOFT)):
             write(c, s, 'body', x, y + i * LINE, tone[night])
 
 
+def plate(w, h, words, c):
+    """A picture that is nothing but type."""
+    return document(w, h, words, {}, under=printed(c))
+
+
 def flagship(name, night):
     still, text = FLAGSHIPS[name][:2]
     c, m = framed(still, FULL, stills.H, CORNER, night)
     return document(FULL, AIR + stills.H, text, c, m)
 
 
-# A title is a picture of its own beside its state, so that a phone scales it down by less than the still: one
-# 390 CSS pixels wide leaves a picture 358 at most. The state is as wide as its words; the title has the rest.
-# README.md gives both widths and says the words again: change them there too.
-HEADING = GAP + 35 + DROP
+# A title is a picture of its own beside its state, so that on a phone the state can stand under it. The state is as wide
+# as its words; the title has the rest.
 ROOM = {name: FULL - ink(note, 'body') for name, (_, _, note, _) in FLAGSHIPS.items()}
 LONGEST = max(ink(text, 'title') for _, text, _, _ in FLAGSHIPS.values()) + sum(ARROW['title'][:2])
-SET = max(LONGEST, max(ROOM.values()) * (GAP + 35 + 12) / HEADING)      # beside a short state the feet of p and y, 12 deep, decide
 
 
-def title(name, night):
-    """Shown narrower than drawn, both titles are set as if their pictures were SET wide, and come out alike:
-    40 CSS pixels high on that phone, like the names of the small stills, or less beside a short state."""
-    text, w = FLAGSHIPS[name][1], ROOM[name]
-    c = {}
+def title(name, night, phone=False):
+    """The cut for phones is as wide as the longest title and fills the page, so both titles come out alike and as large as
+    they can be. The clear rows under it make one GAP in the scale of the state that follows."""
+    text, c = FLAGSHIPS[name][1], {}
     way_on(c, text, 'title', GAP + 35, night)
-    return document(w, HEADING, text, c, narrow=w / SET)
+    w, foot = (LONGEST, round(GAP * LONGEST / HALF)) if phone else (ROOM[name], DROP)
+    return plate(w, GAP + 35 + foot, text, c)
 
 
 def state(name, night):
-    """At the far end of the title's line, or under the title where the line is too short. There the title's own
-    picture leaves the less room the wider it is, and clear rows above the state make it up to 14 on that phone."""
-    text, w = FLAGSHIPS[name][2], FULL - ROOM[name]
-    top = max(0, round(14 - 358 / 2 * (HEADING / ROOM[name] - (GAP + 35) / SET)))
-    c = {}
-    write(c, text, 'body', 0, top + 8, SOFT[night])
-    return document(w, top + 8 + DROP, text, c)
+    """At the far end of the title's line."""
+    text, c = FLAGSHIPS[name][2], {}
+    write(c, text, 'body', 0, 8, SOFT[night])
+    return plate(FULL - ROOM[name], 8 + DROP, text, c)
 
 
-def column(name, k, night):
-    """One of the two tables under a flagship, and its half of the hairline."""
-    _, text, _, tables = FLAGSHIPS[name]
-    c = {}
-    rule(c, 0, night, HALF)
-    table(c, tables[k], FIRST, night)
-    return document(HALF, FIRST + LINE * (len(tables[k]) - 1) + FOOT, '%s, part %d' % (text, k + 1), c)
+def half(name, k, night, phone=False):
+    """One of two tables that stand side by side, and its half of the hairline. On a phone the second stands under the
+    first. A list has cuts for that: the second half without the hairline, the first with so little room under it that
+    the lines keep their step."""
+    if name == 'stack':
+        lines, tones, air = TOOLS[k], (INK, INK), AIR
+        words = ('Stack: %s,', '%s.')[k] % ', '.join(tool for line in lines for tool in line)
+    else:
+        lines, tones, air = FLAGSHIPS[name][3][k], (INK, SOFT), 0
+        words = ' '.join(': '.join(line) + '.' for line in lines)
+    c, y, foot = {}, 8, FOOT
+    if not (phone and k):
+        rule(c, air, night, HALF)
+        y = air + FIRST
+    if phone and not k:
+        foot = LINE - 8
+    table(c, lines, y, night, tones)
+    return plate(HALF, y + LINE * (len(lines) - 1) + foot, words, c)
 
 
 def caption(c, name, lines, y, night):
@@ -148,21 +159,14 @@ def view(name, night):
     """One of three small stills that stand side by side under one sky. The gutter belongs to the one before it."""
     still, lines = VIEWS[name]
     c, m = framed(still, PANEL, stills.SMALL_H, SMALL, night)
-    h = caption(c, name, lines, AIR + stills.SMALL_H + 11 + 20, night)
-    return document(PANEL + (GUTTER if name != list(VIEWS)[-1] else 0), h, name, c, m)
-
-
-def stack(k, night):
-    """One half of the tools, in the columns of the tables above. Only the first half has the air over it, and they
-    stand on one line, so that on a phone the second closes up to the first."""
-    c, top = {}, 0 if k else AIR
-    rule(c, top, night, HALF)
-    table(c, TOOLS[k], top + FIRST, night, (INK, INK))
-    return document(HALF, top + FIRST + LINE + FOOT, 'Stack, part %d' % (k + 1), c)
+    text = {}
+    h = caption(text, name, lines, AIR + stills.SMALL_H + 11 + 20, night)
+    w = PANEL + (GUTTER if name != list(VIEWS)[-1] else 0)
+    return document(w, h, '%s: %s' % (name, ' '.join(lines)), c, m, printed(text))
 
 
 def link(name, night):
     """A way out, close under the tools."""
     c = {}
     h = caption(c, LINKS[name][0], LINKS[name][1:], FOOT + 20, night)
-    return document(HALF, h, ' '.join(LINKS[name]), c)
+    return plate(HALF, h, ' '.join(LINKS[name]), c)

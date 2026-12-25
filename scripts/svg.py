@@ -11,6 +11,16 @@ from pixel import outline
 
 PX = 2                                   # CSS pixels per art pixel at the README's own width
 
+# What is printed on the page's own ground, by day and by night: names, what is said of them, hairlines, a way on.
+INKS = INK, SOFT, RULE, MARK = ('#1e1e49', '#f4efff'), ('#625b8c', '#a9a1d3'), ('#d5cfe9', '#3f3e70'), ('#e0254b', '#ff6f8c')
+
+# A <picture> follows the reader's system. Where GitHub is set to the other theme, the ground under the type is the other
+# one too, and the type takes the inks for it: inside a picture this query answers for the page around it. In WebKit,
+# which alone knows -webkit-nbsp-mode, it answers for the system, so there it is left out.
+OTHER_GROUND = '<style>@supports not (-webkit-nbsp-mode:space){%s}</style>' % ''.join(
+    '@media(prefers-color-scheme:%s){%s}' % (scheme, ''.join('[class^=t] [fill="%s"]{fill:%s}' % (ink[not k], ink[k]) for ink in INKS))
+    for k, scheme in enumerate(('light', 'dark')))
+
 
 def num(v):
     s = ('%.2f' % v).rstrip('0').rstrip('.')
@@ -143,16 +153,19 @@ class Motion:
         self.body.append('<g>%s</g>' % paths(px))
 
 
-def document(w, h, title, px, motion=None, under='', narrow=None):
-    """The finished file. `narrow` is how much larger the picture is drawn, from its top left corner, as soon as
-    it is shown narrower than its own width."""
-    css, moving, still = '', '', paths(px)
+def printed(px):
+    """Type and hairlines on the page's own ground, as markup. `document` knows them by a class that begins with t."""
+    return '<g class="t">%s</g>' % paths(px)
+
+
+def document(w, h, title, px, motion=None, under=''):
+    """The finished file. `under` is markup that lies beneath the picture, or beside it: type is set there."""
+    css, body = '', under + paths(px)
     if motion:
-        css, moving = ''.join(motion.css), ''.join(motion.body)
+        css, body = ''.join(motion.css), body + ''.join(motion.body)
     if css:
         css = '<style>.z{opacity:0}%s@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>' % css
-    if narrow:
-        css += '<style>@media(max-width:%dpx){g{transform:scale(%.4f)}}</style>' % (w * PX - 1, narrow)
-        still = '<g>%s</g>' % still
+    if '<g class="t' in under:
+        css += OTHER_GROUND
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" shape-rendering="crispEdges" role="img">'
-            '<title>%s</title>%s%s%s%s</svg>\n' % (w, h, w * PX, h * PX, escape(title), css, under, still, moving))
+            '<title>%s</title>%s%s</svg>\n' % (w, h, w * PX, h * PX, escape(title), css, body))
