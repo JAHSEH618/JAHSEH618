@@ -102,26 +102,27 @@ def flagship(name, night):
 
 # A title is a picture of its own beside its state, so that a phone scales it down by less than the still: one
 # 390 CSS pixels wide leaves a picture 358 at most. The state is as wide as its words; the title has the rest.
+# README.md gives both widths and says the words again: change them there too.
 HEADING = GAP + 35 + DROP
 ROOM = {name: FULL - ink(note, 'body') for name, (_, _, note, _) in FLAGSHIPS.items()}
 LONGEST = max(ink(text, 'title') for _, text, _, _ in FLAGSHIPS.values()) + sum(ARROW['title'][:2])
+SET = max(LONGEST, max(ROOM.values()) * (GAP + 35 + 12) / HEADING)      # beside a short state the feet of p and y, 12 deep, decide
 
 
 def title(name, night):
-    """Shown narrower than drawn, both titles are set as if their pictures were as wide as the longest, and come
-    out alike: 40 CSS pixels high on that phone, like the names of the small stills."""
+    """Shown narrower than drawn, both titles are set as if their pictures were SET wide, and come out alike:
+    40 CSS pixels high on that phone, like the names of the small stills, or less beside a short state."""
     text, w = FLAGSHIPS[name][1], ROOM[name]
     c = {}
     way_on(c, text, 'title', GAP + 35, night)
-    return document(w, HEADING, text, c, narrow=w / LONGEST)
+    return document(w, HEADING, text, c, narrow=w / SET)
 
 
 def state(name, night):
-    """At the far end of the title's line, or under the title where the line is too short. On a phone a title has
-    the less room under it the wider its picture is, in a wider window they all have the same: clear rows above
-    the state make up for two thirds of the difference."""
+    """At the far end of the title's line, or under the title where the line is too short. There the title's own
+    picture leaves the less room the wider it is, and clear rows above the state make it up to 14 on that phone."""
     text, w = FLAGSHIPS[name][2], FULL - ROOM[name]
-    top = round(2 / 3 * 358 / 2 * HEADING * (1 / min(ROOM.values()) - 1 / ROOM[name]))
+    top = max(0, round(14 - 358 / 2 * (HEADING / ROOM[name] - (GAP + 35) / SET)))
     c = {}
     write(c, text, 'body', 0, top + 8, SOFT[night])
     return document(w, top + 8 + DROP, text, c)

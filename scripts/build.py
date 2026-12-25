@@ -7,6 +7,7 @@ Standard library only. The year of contributions is the exception: it depends on
 live data, so .github/workflows/year.yml draws it with year.py.
 """
 import os
+import re
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
@@ -14,7 +15,8 @@ import hero
 import plates
 import svg
 
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'assets')
 
 
 def cover(night):
@@ -45,12 +47,19 @@ def main():
     jobs = [(name, night) for name in PICTURES for night in (False, True)]
     with ProcessPoolExecutor() as pool:
         pictures = list(pool.map(draw, jobs))
-    for old in os.listdir(OUT):
-        if old.endswith('.svg'):
-            os.remove(os.path.join(OUT, old))
-    for (name, night), picture in zip(jobs, pictures):
-        with open(os.path.join(OUT, '%s-%s.svg' % (name, 'dark' if night else 'light')), 'w', encoding='utf-8') as fh:
+    with open(os.path.join(ROOT, 'README.md'), encoding='utf-8') as fh:
+        page = fh.read()
+    wide = {name: re.search(r' width="(\d+)"', picture)[1] for (name, _), picture in zip(jobs, pictures)}
+    wrong = ['%s-light.svg width="%s"' % pair for pair in wide.items() if '/%s-light.svg" width="%s"' % pair not in page]
+    if wrong:
+        raise SystemExit('README.md must show these as wide as they are drawn:\n  ' + '\n  '.join(wrong))
+    drawn = {'%s-%s.svg' % (name, 'dark' if night else 'light'): picture for (name, night), picture in zip(jobs, pictures)}
+    for file, picture in drawn.items():
+        with open(os.path.join(OUT, file), 'w', encoding='utf-8') as fh:
             fh.write(picture)
+    for old in os.listdir(OUT):
+        if old.endswith('.svg') and old not in drawn:
+            os.remove(os.path.join(OUT, old))
 
 
 if __name__ == '__main__':

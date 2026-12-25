@@ -10,11 +10,14 @@ red light at the harbour mouth stands where the year has got to: today.
 Run daily by .github/workflows/year.yml. Standard library only.
 """
 import datetime
+import http.client
 import itertools
 import json
 import math
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 
 import svg
@@ -25,7 +28,7 @@ from stills import FLASH
 
 W, H, HORIZON = FULL, 192, 120
 STEP, ROW, TOP, LAST = 7, 8, 58, 391      # a week is this wide, a day this high; the first Sunday, the last week's edge
-REACH = 52                                # how far the busiest week shines over the water
+REACH = 40                                # how far the busiest week shines over the water: not quite to the pale swell, where it would be lost
 MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 LEVELS = ['NONE', 'FIRST_QUARTILE', 'SECOND_QUARTILE', 'THIRD_QUARTILE', 'FOURTH_QUARTILE']
 
@@ -81,14 +84,21 @@ def fetch(login, token):
     url = os.environ.get('GITHUB_GRAPHQL_URL', 'https://api.github.com/graphql')
     req = urllib.request.Request(url, body, {
         'Authorization': 'bearer ' + token, 'Content-Type': 'application/json', 'User-Agent': 'contribution-year'})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as res:
-            reply = json.load(res)
-    except (OSError, ValueError) as e:                         # no connection, a refusal, or no JSON
-        raise SystemExit('GitHub gave no calendar: %s' % e)
+    for wait in 5, 20, 0:                                      # a request that gets lost is worth two more; a refusal is not
+        try:
+            with urllib.request.urlopen(req, timeout=60) as res:
+                reply = json.load(res)
+            break
+        except urllib.error.HTTPError as e:
+            why, lost = '%s. %s' % (e, e.read(300).decode(errors='replace')), e.code >= 500
+        except (OSError, ValueError, http.client.HTTPException) as e:      # no connection, half an answer, or no JSON
+            why, lost = e, True
+        if not (lost and wait):
+            raise SystemExit('GitHub gave no calendar: %s' % why)
+        time.sleep(wait)
     user = (reply.get('data') or {}).get('user')
     if reply.get('errors') or not user:
-        raise SystemExit('GitHub said: %s' % json.dumps(reply)[:500])
+        raise SystemExit('GitHub said: %s' % json.dumps(reply.get('errors') or reply)[:500])
     return user['contributionsCollection']['contributionCalendar']
 
 
@@ -344,21 +354,21 @@ def words(weeks, total, what, since, until, active, night, foot):
     """What is printed under the picture, from the row `foot` down: the months, the total and what it counts, a
     hairline, and how to read it all. In pieces, for a phone needs them in other places: each is its pixels, its
     baseline, and there the column it starts from (None: it ends at the right edge) and its baseline under the
-    picture. The months and the key have no place on a phone; the two dates stand at the ends of the picture."""
+    picture. The months and the words of the key have no place on a phone; the two dates stand at the ends of the picture."""
     ink, soft = INK[night], SOFT[night]
     title = foot + 16 + GAP + 35
     first, second, third = (title + DROP + FIRST + i * LINE for i in range(3))
-    names, hairline, scale = {}, {}, {}
+    names, hairline, sample, scale = {}, {}, {}, {}
     for i, name in months(weeks):
         x = LAST - STEP * (len(weeks) - i) + 3
         names.update(((x, foot + k), RULE[night]) for k in (2, 3, 4))
         write(names, name, 'body', x, foot + 16, soft)
     rule(hairline, title + DROP, night)
     write(scale, 'Less', 'body', HALF, third, soft)
-    write(scale, 'More', 'body', key(scale, HALF + 35, third, night) + 8, third, soft)
+    write(scale, 'More', 'body', key(sample, HALF + 35, third, night) + 8, third, soft)
     counted, when = broken(line(what.replace(' ', '\u2009', 1), FULL - 1, title, soft, True), what.index(' '))      # a thin space, and it starts with the column below
     start, dash, end = broken(line('%s — %s' % (since, until), HALF, first, soft), len(since), len(since) + 2)
-    return [(names, foot + 16, None), (scale, third, None), (dash, first, None),
+    return [(names, foot + 16, None), (scale, third, None), (sample, third, (None, 99)), (dash, first, None),
             (start, first, (0, 12)), (end, first, (None, 12)),
             (line('{:,}'.format(total), 0, title, ink, font='title'), title, (0, 58)),
             (counted, title, (None, 44)), (when, title, (None, 58)),
@@ -407,7 +417,7 @@ def main():
         with open(os.environ['CALENDAR_JSON'], encoding='utf-8') as fh:
             calendar = json.load(fh)
     elif os.environ.get('GITHUB_TOKEN'):
-        calendar = fetch(login, os.environ['GITHUB_TOKEN'])
+        calendar = fetch(login, os.environ['GITHUB_TOKEN'].strip())
     else:
         raise SystemExit('Set GITHUB_TOKEN, or CALENDAR_JSON to a saved calendar.')
     if not any(week['contributionDays'] for week in calendar['weeks']):

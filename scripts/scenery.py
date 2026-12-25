@@ -29,12 +29,12 @@ def dots(x, y, share):
     return (BAYER[y % 4 * 2][x % 4 * 2] + .5) / 16 < share
 
 
-def shade(ramp, k, x, y, clean=.5):
+def shade(ramp, k, x, y):
     """The colour a share `k` of the way along a ramp of flat tones. Neighbours dither into each other;
-    `clean` is the part of every step that stays flat."""
+    half of every step stays flat."""
     k = max(0, min(.9999, k)) * (len(ramp) - 1)
     i = int(k)
-    return ramp[i + dots(x, y, (k - i - .5) / (1 - clean) + .5)]
+    return ramp[i + dots(x, y, (k - i - .5) * 2 + .5)]
 
 
 def sky(y0, y1, ramp):
@@ -59,7 +59,7 @@ def wash(c, w, y0, y1, ramp):
             c[x, y] = over if x % 4 in cols else ground
 
 
-def cloud(c, w, h, puffs, tones, seed, light=(-.52, -.68, .52), rough=.17, whole=None):
+def cloud(c, w, h, puffs, tones, seed, light=(-.52, -.68, .52), whole=None):
     """Cumulus. `puffs` are (x, y, r) from back to front, each lit as a lump of its own.
     `tones` run from shadow to light. A great cloud is lit a second time as one body:
     `whole` is its (x, y, half width, half height, how much that counts). Returns its pixels."""
@@ -77,7 +77,7 @@ def cloud(c, w, h, puffs, tones, seed, light=(-.52, -.68, .52), rough=.17, whole
                 if (x, y) in done or dx * dx + dy * dy > 1.4:
                     continue
                 a = math.atan2(dy, dx)
-                d = math.hypot(dx, dy) * (1 + rough * (noise(a * 1.9 + n * 7.3, r * .3, seed) + .5 * noise(a * 4.7 + n * 3.1, 2.2, seed) - .75))
+                d = math.hypot(dx, dy) * (1 + .17 * (noise(a * 1.9 + n * 7.3, r * .3, seed) + .5 * noise(a * 4.7 + n * 3.1, 2.2, seed) - .75))
                 if d > 1:
                     continue
                 nz = math.sqrt(max(0, 1 - d * d))

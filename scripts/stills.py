@@ -14,7 +14,7 @@ W, H, HORIZON = 414, 160, 100
 SMALL_W, SMALL_H, SMALL_HORIZON = 138, 96, 60              # painted a little wider than they are shown
 
 RED = (('#f8566f', '#e0254b', '#bd1a42', '#8b1239'), ('#c42a52', '#9c2049', '#741840', '#4d1036'))
-LAMP = (('#fff5e2', '#ffdccd', '#d9b0c8'), ('#fff0ec', '#ff9fb0', '#ff6f8c'))
+LAMP = (('#fff5e2', '#ffdccd'), ('#fff0ec', '#ff9fb0'))
 GLOW = ('#8d3566', '#d8446a')
 FLASH = [(0, 4.9), (1, .3), (0, .5), (1, .3)]                 # twice every six seconds; all the lights on the page keep this time
 QUAY = (('#fff6ec', '#a9aede', '#8d9ad6'), ('#7b83c4', '#23285e', '#1a1f50'))
@@ -37,8 +37,8 @@ def beacon(c, x, y, tall, night, wide=2):
     air = {p for p in c if p not in tower}
     flash = {**halo(air, *top, 9, GLOW[1], .9), top: '#ffffff'}
     c.update(halo(air, *top, 5, GLOW[0], .9))
-    for d, half in ((4, 1), (6, 2), (9, 1), (12, 1), (16, 0)):   # and its reflection, broken by the swell
-        dash = {(x + i + d % 3 - 1, y + d): GLOW[1] for i in range(-half, half + 1)}
+    for d, half, sway in (4, 1, 0), (6, 2, 0), (9, 1, 1), (12, 1, -1), (16, 0, 0):   # and its reflection, broken by the swell
+        dash = {(top[0] + sway + i, y + d): GLOW[1] for i in range(-half, half + 1)}
         flash.update(dash)
         if d < 9:
             c.update(dash)
@@ -326,7 +326,7 @@ STREET = {                                                     # what it is pain
     'lit': ((('#fff0d2', '#f0d3d6'), ('#fbe6cb', '#e6c7d2'), ('#eccdc6', '#cdb0cc')), (('#c4957c', '#73598a'), ('#b58873', '#6a5284'), ('#95716f', '#544579'))),
     'coping': ('#dcd3ee', '#6a75b4'), 'frame': ('#756bb0', '#262b63'), 'dark': ('#4b468a', '#15183f'), 'cloth': ('#6a70b8', '#4a4584'),
     'white': ('#fffaf0', '#fff0cc'), 'light': ('#ffeabc', '#ffe9a8'), 'amber': ('#ffd394', '#ffcd6e'), 'dim': ('#f0c0a4', '#c08a62'), 'rust': ('#eba883', '#e39a62'),
-    'cool': (('#f8feff', '#d3efff', '#a8d4fa', '#a2cbf8', '#88aeea', '#6c8cd6'), ('#dcf3ff', '#aee0fd', '#72b4ee', '#4b82cc', '#35599f', '#294786')),
+    'cool': (('#f8feff', '#d3efff', '#a8d4fa', '#a2cbf8', '#88aeea'), ('#dcf3ff', '#aee0fd', '#72b4ee', '#4b82cc', '#35599f')),
     'card': (('#f7d9c2', '#dcaea0', '#c9999b', '#b58b9c', '#957aa3', '#f9e4d0'), ('#ffcf96', '#d09070', '#a9726e', '#84596f', '#5f466f', '#ffdfae')),
     'goods': (dict(w='#fffaf0', y='#f7c690', o='#e29a80', r='#cf9a98', m='#a57f9f', b='#8189c6', v='#aab4e6'),
               dict(w='#fff0cc', y='#f3b766', o='#cd7f52', r='#b57c68', m='#865b74', b='#5b65a6', v='#8c98d2')),
@@ -369,9 +369,9 @@ def oblong(c, x, y, w, h, ink):
     c.update(((x + i, y + j), ink) for i in range(w) for j in range(h))
 
 
-def typed(c, x, y, rows, inks):
-    """A drawing typed as rows of characters; those without an ink stay clear."""
-    c.update(((x + i, y + j), inks[ch]) for j, row in enumerate(rows.split('\n')) for i, ch in enumerate(row) if ch in inks)
+def lay(c, x, y, rows, ink):
+    """Lay a drawing typed in characters over the picture, its corner at (x, y). A character without an ink is left clear."""
+    c.update(((x + i, y + j), ink[ch]) for j, row in enumerate(rows) for i, ch in enumerate(row) if ch in ink)
 
 
 def tiled(c, eave, ridge, tones, lit):
@@ -424,7 +424,7 @@ def shop_lamp(c, s, night):
         off = math.dist(p, lamp)
         if c.get(p) in lit and p[1] < 130 and dots(*p, 2.4 * (1 - off / reach)):
             c[p] = lit[c[p]][off > 5.7]
-    typed(c, 47, 120, '...d...\n..ddd..\n..www..\n.wwwww.\n.wwwww.\n.wwwww.\n..lll..', {'d': s['dark'], 'w': s['white'], 'l': s['light']})
+    lay(c, 47, 120, '...d... ..ddd.. ..www.. .wwwww. .wwwww. .wwwww. ..lll..'.split(), {'d': s['dark'], 'w': s['white'], 'l': s['light']})
     for x in range(-34, 49):                                   # the front edge of the roof
         y = top + abs(x) // 2
         for j, ink in enumerate((pale if (x < 1) != night else tile, tile, tile, edge)):
@@ -444,7 +444,7 @@ def shop_lamp(c, s, night):
 
 def shop_screen(c, s, night):
     """MaxProof, video: the cool glow of a screen in the window."""
-    (wall, lap, under), (white, pale, light, glow, dim, deep) = s['wall2'], s['cool']
+    (wall, lap, under), (white, pale, light, glow, dim) = s['wall2'], s['cool']
     for j in range(4):                                         # a flat roof, seen from a little above
         oblong(c, 101 - j, 118 + j, 68 + j * 2, 1, s['coping'])
     oblong(c, 97, 122, 75, 32, wall)
@@ -459,13 +459,13 @@ def shop_screen(c, s, night):
     for x in range(103, 151):                                  # the window: the nearer the screen, the lighter
         for y in range(133, 150):
             off = math.hypot(max(0, 110 - x, x - 143), 1.5 * max(0, 136 - y))
-            c[x, y] = glow if off < 4.5 else dim if off < 9 else deep
+            c[x, y] = glow if off < 4.5 else dim
     oblong(c, 102, 150, 50, 1, s['coping'])                    # its ledge
     oblong(c, 102, 151, 50, 1, under)
     oblong(c, 110, 136, 34, 14, s['dark'])                     # the screen, and on it the bay at noon
     oblong(c, 111, 137, 32, 6, pale)
     oblong(c, 111, 143, 32, 6, light)
-    typed(c, 111, 138, SCREEN.strip(), {'a': white})
+    lay(c, 111, 138, SCREEN.split(), {'a': white})
     oblong(c, 155, 135, 12, 19, dim)                           # the door
     oblong(c, 156, 136, 10, 17, glow)
     oblong(c, 156, 136, 10, 7, light)
@@ -511,7 +511,7 @@ def shop_shelves(c, s, night):
     for y, shelf in zip((135, 140, 145), GOODS.strip().split('\n\n')):
         oblong(c, 264, y, 49, 1, s['light'])
         oblong(c, 264, y + 1, 49, 3, s['amber'])
-        typed(c, 264, y, shelf, s['goods'])
+        lay(c, 264, y, shelf.split('\n'), s['goods'])
         oblong(c, 264, y + 4, 49, 1, board)
     oblong(c, 280, 135, 1, 15, board)
     oblong(c, 296, 135, 1, 15, board)
@@ -548,7 +548,7 @@ def wires(night):
     # sags in the four spans, so that they keep clear of one another.
     ink, side, gleam, thin, far = s['wire']
     line = (-4, 7.4), (12, 5.35), (29, 1.9), (46, -.4), (63, -6.4)
-    four = (1.1, .12, (.5, .45, .1, .1)), (-1.1, .12, (.5, .35, .1, .1)), (.95, 1.62, (.6, .35, .05, .2)), (-.95, 1.62, (.6, .8, .35, .3))
+    four = (1.1, .12, (.5, .45, .1, .1)), (-1.1, .12, (.5, .35, .1, .3)), (.95, 1.62, (.6, .35, .05, .2)), (-.95, 1.62, (.6, .8, .35, .3))
 
     def at(aside, away, up):
         """Where a point of the scene, given in metres, lies in the picture; the lane meets the horizon at column 376.3."""
@@ -641,11 +641,6 @@ LOW_STARS = (('#3a4280', [(16, 3), (28, 17), (40, 14), (52, 3), (64, 11), (101, 
                           (221, 17), (232, 9), (284, 24), (313, 4), (329, 13), (367, 19), (386, 3), (391, 27), (405, 22)]),
              ('#6a6fae', [(4, 17), (24, 9), (33, 5), (57, 17), (87, 4), (148, 5), (190, 17), (200, 8), (227, 4), (238, 14), (303, 18), (335, 6), (344, 28), (377, 11), (409, 9)]),
              ('#d9d4f4', [(10, 8), (48, 8), (73, 6), (98, 15), (156, 15), (176, 4), (213, 19), (267, 8), (291, 9), (321, 22), (357, 5), (397, 15)]))
-
-
-def lay(c, x, y, rows, ink):
-    """Lay a drawing typed in characters over the picture, its corner at (x, y). A character without an ink is left clear."""
-    c.update(((x + i, y + j), ink[ch]) for j, row in enumerate(rows) for i, ch in enumerate(row) if ch in ink)
 
 
 def wake(c, strokes, night):
