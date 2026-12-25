@@ -1,7 +1,7 @@
 """The view from the hill: sky, clouds, hills, sea and the town with its cherry trees."""
 import math
 
-from pixel import BAYER, Rng, poly
+from pixel import BAYER, Rng, circle, poly
 
 
 def rgb(h):
@@ -24,6 +24,19 @@ def noise(x, y=0.0, seed=0):
     return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g
 
 
+def dots(x, y, share):
+    """Is this pixel one of the `share` that a four by four ordered dither fills?"""
+    return (BAYER[y % 4 * 2][x % 4 * 2] + .5) / 16 < share
+
+
+def shade(ramp, k, x, y):
+    """The colour a share `k` of the way along a ramp of flat tones. Neighbours dither into each other;
+    half of every step stays flat."""
+    k = max(0, min(.9999, k)) * (len(ramp) - 1)
+    i = int(k)
+    return ramp[i + dots(x, y, (k - i - .5) * 2 + .5)]
+
+
 def sky(y0, y1, ramp):
     """Flat bands with an ordered dither where they meet, as rows for svg.bands: (y, ground, dots,
     which of every four columns are dots). `ramp` is [(share of the way down, colour)]."""
@@ -39,30 +52,48 @@ def sky(y0, y1, ramp):
     return rows
 
 
-def cloud(c, w, h, puffs, tones, seed, light=(-.52, -.68, .52), rough=.17):
-    """Cumulus. `puffs` are (x, y, r), painted back to front, each lit as a lump of its own.
-    `tones` run from shadow to light."""
+def wash(c, w, y0, y1, ramp):
+    """The same bands painted straight into a picture."""
+    for y, ground, over, cols in sky(y0, y1, ramp):
+        for x in range(w):
+            c[x, y] = over if x % 4 in cols else ground
+
+
+def cloud(c, w, h, puffs, tones, seed, light=(-.52, -.68, .52), whole=None):
+    """Cumulus. `puffs` are (x, y, r) from back to front, each lit as a lump of its own.
+    `tones` run from shadow to light. A great cloud is lit a second time as one body:
+    `whole` is its (x, y, half width, half height, how much that counts). Returns its pixels."""
     q = math.sqrt(sum(v * v for v in light))
     lx, ly, lz = (v / q for v in light)
-    for n, (cx, cy, r) in enumerate(puffs):
-        for y in range(math.floor(cy - r * 1.3), math.ceil(cy + r * 1.3) + 1):
-            for x in range(math.floor(cx - r * 1.3), math.ceil(cx + r * 1.3) + 1):
-                if not (0 <= x < w and 0 <= y < h):
-                    continue
+    done = set()
+    for n, (cx, cy, r) in reversed(list(enumerate(puffs))):     # nearest first, so every pixel is worked out once
+        side = 0
+        if whole:
+            mx, my, rx, ry, much = whole
+            side = much * (max(-1, min(1, (cx - mx) / rx)) * lx + max(-1, min(1, (cy - my) / ry)) * ly)
+        for y in range(max(0, math.floor(cy - r * 1.3)), min(h, math.ceil(cy + r * 1.3) + 1)):
+            for x in range(max(0, math.floor(cx - r * 1.3)), min(w, math.ceil(cx + r * 1.3) + 1)):
                 dx, dy = (x + .5 - cx) / r, (y + .5 - cy) / r
+                if (x, y) in done or dx * dx + dy * dy > 1.4:
+                    continue
                 a = math.atan2(dy, dx)
-                d = math.hypot(dx, dy) * (1 + rough * (noise(a * 1.9 + n * 7.3, r * .3, seed) + .5 * noise(a * 4.7 + n * 3.1, 2.2, seed) - .75))
+                d = math.hypot(dx, dy) * (1 + .17 * (noise(a * 1.9 + n * 7.3, r * .3, seed) + .5 * noise(a * 4.7 + n * 3.1, 2.2, seed) - .75))
                 if d > 1:
                     continue
                 nz = math.sqrt(max(0, 1 - d * d))
                 k = dx * lx + dy * ly + nz * lz
-                k = .5 + .5 * k + .10 * (noise(x * .21, y * .21, seed + 5) - .5)
+                k = .5 + .5 * k + .10 * (noise(x * .21, y * .21, seed + 5) - .5) + side
                 c[x, y] = tones[max(0, min(len(tones) - 1, int(k * len(tones) * .999)))]
+                done.add((x, y))
+    return done
 
 
-def heap(cx, base, wide, tall, rng, n=70, small=3.2):
-    """Puffs for one towering cloud: big lumps inside, small ones along the crown."""
-    lobes = [(rng.uniform(-.8, .8), rng.uniform(.35, .9), rng.uniform(.16, .34)) for _ in range(5)] + [(0, 1, .36)]
+def heap(cx, base, wide, tall, rng, n=70, small=3.2, lobes=None):
+    """Puffs for one towering cloud: big lumps inside, small ones along the crown. `lobes` are the
+    swellings of its outline as (place from -1 to 1, height, spread) and carry lumps to match their
+    own height; by default they fall at random."""
+    shaped = lobes is not None
+    lobes = lobes or [(rng.uniform(-.8, .8), rng.uniform(.35, .9), rng.uniform(.16, .34)) for _ in range(5)] + [(0, 1, .36)]
 
     def crown(u):
         return max(p * math.exp(-((u - m) / s) ** 2) for m, p, s in lobes) * (1 - abs(u) ** 3)
@@ -71,9 +102,56 @@ def heap(cx, base, wide, tall, rng, n=70, small=3.2):
         u = rng.uniform(-1, 1)
         top = crown(u) * tall
         v = rng.uniform() ** .6
-        r = small + (1 - v) * tall * .17 + top * .07
+        r = small + (1 - v) * (top if shaped else tall) * .17 + top * .07
         out.append((cx + u * wide / 2, base - top * v, r))
     return sorted(out, key=lambda p: p[1] - p[2] * .2)
+
+
+def swell(c, w, y0, y1, ramp, seed, stops=(0, 2, 5, 11, 20, 32)):
+    """Open water. Each tone of `ramp` begins `stops` rows under the horizon y0, and short level strokes
+    of its neighbours lie on it, longer the nearer they are."""
+    for y in range(y0, y1):
+        d = y - y0
+        tone = max(i for i, s in enumerate(stops) if s <= d)
+        row = d if d < 12 else d // 2 + 90                    # near waves are two rows thick
+        for x in range(w):
+            n = noise(x / (2.6 + d * .4), row * 5.3, seed)
+            c[x, y] = ramp[max(0, tone - 1) if n > .80 else min(len(ramp) - 1, tone + 1) if n < .17 else tone]
+
+
+def glitter(c, y0, y1, cx, inks, seed, wide=6, grow=.9):
+    """The path a low sun or moon at column `cx` lays on the water, as pixels of two inks, bright and dim."""
+    out = {}
+    for y in range(y0, y1):
+        d = y - y0
+        for x in range(math.floor(cx - wide - d * grow), math.ceil(cx + wide + d * grow) + 1):
+            near = 1 - abs(x - cx) / (wide + d * grow)
+            if (x, y) in c and near > 0 and noise(x * .22, y * 1.7, seed) < near * .8:
+                out[x, y] = inks[near < .45]
+    return out
+
+
+def stars(c, w, y1, n, rng, inks):
+    """Stars, fewer the lower down and none below y1. One that would touch another is left out, and one that would nick
+    the edge of the panel: its first two rows and its rounded corners stay clear."""
+    taken = set()
+    for _ in range(n):
+        ink, x, y = rng.pick(inks), rng.range(1, w - 2), int(rng.uniform() ** 1.4 * y1)
+        if y > 1 and y + min(x, w - 1 - x) > 7 and (x, y) not in taken:
+            c[x, y] = ink
+            taken |= {(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+
+
+def disc(c, cx, cy, r, inks, halo, much, reach=9):
+    """The sun or the full moon: `inks` are its face and the marks on it, those of the moon on the cover. The
+    light around it is `much` of the tone `halo` in the sky it falls on, so that it is paler than any band."""
+    for x, y in circle(cx, cy, r + reach):
+        k = math.hypot(x - cx, y - cy)
+        if k <= r:
+            u, v = (x - cx) / r, (y - cy) / r
+            c[x, y] = inks[noise(37.74 + u * 2.55, 22.61 + v * 2.55, 4) >= .62 and k < r - 1.2]
+        elif dots(x, y, .5 * (1 - (k - r) / reach)):
+            c[x, y] = blend(c[x, y], halo, much)
 
 
 def ridge(c, w, base, height, scale, seed, colour):
@@ -82,6 +160,25 @@ def ridge(c, w, base, height, scale, seed, colour):
         top = height * (.55 * noise(x * scale, 0, seed) + .3 * noise(x * scale * 2.3, 3, seed) + .15 * noise(x * scale * 5.1, 7, seed))
         for y in range(int(round(base - top)), base):
             c[x, y] = colour
+
+
+def crown(c, w, h, cx, cy, r, lumps, tones, seed, light=(-.40, -.58), lift=.42, grain=.5, flat=1.0, hang=1.0):
+    """The head of a tree: `lumps` (x, y, r as shares of the whole) with broken edges, each lit from one
+    side and again, by `hang`, for its place in the tree. `tones` run from shadow to light; `flat` < 1
+    presses the whole down."""
+    lx, ly = light
+    for dx, dy, s in sorted(lumps, key=lambda m: m[1]):
+        q = r * s
+        for y in range(int(cy + dy * r * flat - q) - 1, int(cy + dy * r * flat + q) + 2):
+            for x in range(int(cx + dx * r - q) - 1, int(cx + dx * r + q) + 2):
+                if not (0 <= x < w and 0 <= y < h):
+                    continue
+                u, v = (x + .5 - cx - dx * r) / q, (y + .5 - cy - dy * r * flat) / q / flat
+                d = u * u + v * v
+                if d > 1 - .35 * noise(x * .9, y * .9, seed):
+                    continue
+                k = lift + lx * u + ly * v + lx * 1.05 * dx * hang + (ly - .04) * dy * hang + grain * (noise(x * .55, y * .55, seed + 1) - .5)
+                c[x, y] = tones[max(0, min(len(tones) - 1, int(k * len(tones))))]
 
 
 class Town:
@@ -220,20 +317,7 @@ class Town:
                     self.c[int(bx) + w, k] = self.haze('bark', Y, 0)
         rng = Rng(seed)
         lumps = [(0, 0, 1)] if R < 2.2 else [(rng.uniform(-.62, .62), rng.uniform(-.35, .42), rng.uniform(.45, .66)) for _ in range(9 if R > 7 else 5)]
-        lumps.sort(key=lambda m: m[1])
-        tones = [self.haze(ink, Y, k) for k in (3, 2, 1, 0)]
-        for dx, dy, s in lumps:
-            q = R * s
-            for y in range(int(sy + dy * R - q) - 1, int(sy + dy * R + q) + 2):
-                for x in range(int(sx + dx * R - q) - 1, int(sx + dx * R + q) + 2):
-                    if not (0 <= x < self.w and 0 <= y < self.h):
-                        continue
-                    u, v = (x + .5 - sx - dx * R) / q, (y + .5 - sy - dy * R) / q
-                    d = u * u + v * v
-                    if d > 1 - .35 * noise(x * .9, y * .9, seed):
-                        continue
-                    k = .42 - .40 * u - .58 * v - .42 * dx - .62 * dy + .5 * (noise(x * .55, y * .55, seed + 1) - .5)
-                    self.c[x, y] = tones[max(0, min(3, int(k * 4)))]
+        crown(self.c, self.w, self.h, sx, sy, R, lumps, [self.haze(ink, Y, k) for k in (3, 2, 1, 0)], seed)
 
     def paint(self):
         for _, draw in sorted(self.items, key=lambda i: -i[0]):

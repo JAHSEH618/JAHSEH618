@@ -2,8 +2,9 @@
 as an SVG path. Standard library only.
 """
 import math
+from functools import lru_cache
 
-# char: (day, night). The heroine, the blossom and everyone in the rooms are typed with these.
+# char: (day, night). The heroine and the blossom are typed with these.
 PALETTE = {
     # hair and ink
     '0': ('#0c0b28', '#0b0a24'), '1': ('#1e1e49', '#1f1e4b'), '2': ('#30316f', '#343478'),
@@ -25,8 +26,6 @@ PALETTE = {
     # blossom
     'p': ('#ffe4ec', '#ffdce8'), 'P': ('#ffb3c6', '#ffabc4'), 'k': ('#fa8bad', '#f283aa'),
     'K': ('#ea5287', '#df4d87'), 'l': ('#a5376f', '#9c3a78'),
-    # ginger fur and cardboard
-    'E': ('#dba884', '#86607a'), 'F': ('#b87d62', '#65466a'),
     # bark
     'n': ('#5f2b5b', '#6a3a74'), 'N': ('#3b1542', '#472457'), 'm': ('#8d5a6c', '#92668a'),
 }
@@ -36,28 +35,80 @@ def colour(ch, night):
     return PALETTE[ch][1 if night else 0]
 
 
+# ── colour ───────────────────────────────────────────────────────────────────
+@lru_cache(None)
+def linear(h):
+    return tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
+
+
+@lru_cache(None)
+def lab(h):
+    """Oklab, where equal steps look equal."""
+    r, g, b = linear(h)
+    l, m, s = ((x * r + y * g + z * b) ** (1 / 3) for x, y, z in ((.4122, .5363, .0515), (.2119, .6807, .1074), (.0883, .2817, .6300)))
+    return .2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s
+
+
+def limit(px, n):
+    """Redraw a picture with n colours: the two most alike are merged until n remain."""
+    count = {}
+    for c in px.values():
+        count[c] = count.get(c, 0) + 1
+    alike = {}
+    for c in sorted(count, key=lambda c: (-count[c], c)):   # shades nobody can tell apart go together at once
+        alike.setdefault(tuple(int(v * 55 + 99.5) for v in lab(c)), []).append(c)
+    group = {}
+    for m in alike.values():
+        k = sum(count[c] for c in m)
+        group[m[0]] = [lab(m[0]), k ** .6, k, m]
+
+    def cost(a, b):
+        (p, v, _, _), (q, w, _, _) = group[a], group[b]
+        return v * w / (v + w) * sum((i - j) ** 2 for i, j in zip(p, q))
+
+    def nearest(a):
+        return min((cost(a, b), b) for b in group if b != a)
+    near = {c: nearest(c) for c in group}
+    while len(group) > n:
+        a = min(near, key=lambda c: (near[c][0], c))
+        b = near[a][1]
+        if group[b][2] > group[a][2]:
+            a, b = b, a                                # the larger one keeps its name
+        (p, v, i, m), (q, w, j, o) = group[a], group.pop(b)
+        group[a] = [tuple((x * v + y * w) / (v + w) for x, y in zip(p, q)), v + w, i + j, m + o]
+        del near[b]
+        for c in list(near):
+            if c == a or near[c][1] in (a, b):
+                near[c] = nearest(c)
+            else:
+                k = cost(c, a)
+                if k < near[c][0]:
+                    near[c] = (k, a)
+    to = {}
+    for p, _, _, members in group.values():
+        real = min(members, key=lambda c: (sum((x - y) ** 2 for x, y in zip(lab(c), p)), c))
+        to.update((c, real) for c in members)
+    return {p: to[c] for p, c in px.items()}
+
+
 # ── geometry ─────────────────────────────────────────────────────────────────
-def spline(pts, closed=False, n=10):
-    """Catmull-Rom through pts."""
-    N, out = len(pts), []
-    for i in range(N if closed else N - 1):
-        p1, p2 = pts[i], pts[(i + 1) % N]
-        p0 = pts[(i - 1) % N] if closed or i else (2 * p1[0] - p2[0], 2 * p1[1] - p2[1])
-        p3 = pts[(i + 2) % N] if closed or i + 2 < N else (2 * p2[0] - p1[0], 2 * p2[1] - p1[1])
+def spline(pts, n):
+    """Catmull-Rom through pts, n steps from each to the next."""
+    out = []
+    for i, (p1, p2) in enumerate(zip(pts, pts[1:])):
+        p0 = pts[i - 1] if i else (2 * p1[0] - p2[0], 2 * p1[1] - p2[1])
+        p3 = pts[i + 2] if i + 2 < len(pts) else (2 * p2[0] - p1[0], 2 * p2[1] - p1[1])
         for s in range(n):
             t = s / n
             out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
                                     + (3 * b - a - 3 * c + d) * t ** 3)
                              for a, b, c, d in zip(p0, p1, p2, p3)))
-    if not closed:
-        out.append(tuple(pts[-1]))
+    out.append(tuple(pts[-1]))
     return out
 
 
-def poly(pts, smooth=False):
+def poly(pts):
     """Set of pixels whose centres fall inside the polygon."""
-    if smooth:
-        pts = spline(pts, True)
     m = set()
     ys = [p[1] for p in pts]
     for y in range(math.floor(min(ys)), math.ceil(max(ys)) + 1):
@@ -71,17 +122,16 @@ def poly(pts, smooth=False):
     return m
 
 
-def ellipse(cx, cy, rx, ry=None):
-    ry = rx if ry is None else ry
-    return {(x, y) for y in range(math.floor(cy - ry), math.ceil(cy + ry) + 1)
-            for x in range(math.floor(cx - rx), math.ceil(cx + rx) + 1)
-            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1}
+def circle(cx, cy, r):
+    return {(x, y) for y in range(math.floor(cy - r), math.ceil(cy + r) + 1)
+            for x in range(math.floor(cx - r), math.ceil(cx + r) + 1)
+            if ((x - cx) / r) ** 2 + ((y - cy) / r) ** 2 <= 1}
 
 
 def stroke(pts, smooth=True):
     """One-pixel line without doubled corners."""
     if smooth and len(pts) > 2:
-        pts = spline(pts, False, 16)
+        pts = spline(pts, 16)
     cells = []
     for (ax, ay), (bx, by) in zip(pts, pts[1:]):
         n = int(max(abs(bx - ax), abs(by - ay)) * 3) + 1
